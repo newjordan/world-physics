@@ -1,0 +1,23 @@
+[build-system]
+requires = ["uv_build>=0.9,<0.13"]
+build-backend = "uv_build"
+
+[project]
+name = "world-physics-evals"
+version = "0.1.0"
+description = "Replayable field expeditions on generated planetary geology for language models and people"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/newjordan/world-physics"
+
+[project.scripts]
+worldeval = "worldeval.__main__:main"
+
+[tool.uv.build-backend]
+module-name = "worldeval"
+module-root = ""
