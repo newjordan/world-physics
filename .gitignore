@@ -1,0 +1,12 @@
+/target/
+/runs/
+/.cache/
+__pycache__/
+*.pyc
+.env*
+.venv/
+*.gguf
+/dist/
+/build/
+*.egg-info/
+/.ruff_cache/

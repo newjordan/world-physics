@@ -1,0 +1,23 @@
+[package]
+name = "world-physics"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+description = "Seeded planetary geology, chemistry and interactive agent evaluations"
+autotests = false
+publish = false
+
+[dependencies]
+libm = "0.2"
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+codegen-units = 64
+
+[profile.test]
+debug = 0
+opt-level = 1

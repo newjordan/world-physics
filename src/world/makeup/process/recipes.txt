@@ -1,0 +1,175 @@
+# The industry's recipes. One line each:  name | works | working temperature C | options | reaction
+# Reaction: coefficient thing + ... -> coefficient thing + ...   (things are the names of `species.rs`: a mineral's own
+# name, or a product's short name). Options (blank for none): p=<bar> (the reactor's pressure), kj=<kJ per mole as
+# written: a judgment for a step the thermochemistry tables cannot reach>, kjt=<the same per tonne of sea water a unit of the
+# sea is, for a step that draws on it>, hx=<heat recovery from the products, 0..1>.
+# A reaction that draws on the sea writes its numbers as {names} (`Sea::write`): {w} water, {na} {k} {mg} {ca} the ions,
+# {s} sulphate, {w_brine} the brine's water, {ca_brine} its calcium (and the magnesium chloride a dry-down leaves), {mgso4}
+# the magnesium sulphate a dry-down leaves. Millero's sea (a tonne: 53570 51 28 ...) is the reaction as it used to be typed.
+# Energies, the feasibility temperature and the heat released are all derived from the species' formation data.
+
+## water and the gases
+split water (electrolysis) | alkaline electrolyser | 80 | | 2 water -> 2 hydrogen + oxygen
+boil water | boiler | 100 | | water -> steam
+condense steam | boiler | 100 | | steam -> water
+split steam (solid-oxide cell) | solid-oxide cell | 800 | | 2 steam -> 2 hydrogen + oxygen
+burn hydrogen in oxygen | burner | 1500 | hx=0 | 2 hydrogen + oxygen -> 2 steam
+capture carbon dioxide from the air | air capture plant | 25 | | air_carbondioxide -> carbondioxide
+capture nitrogen from the air | air separation plant | 25 | kj=40 | air_nitrogen -> nitrogen
+make ammonia (Haber-Bosch) | synthesis reactor | 450 | p=200 | nitrogen + 3 hydrogen -> 2 ammonia
+
+## carbon from the air's carbon dioxide
+reverse water-gas shift | synthesis reactor | 800 | | carbondioxide + hydrogen -> carbonmonoxide + steam
+hydrogenate carbon monoxide to carbon (Bosch) | synthesis reactor | 550 | | carbonmonoxide + hydrogen -> carbon + steam
+disproportionate carbon monoxide (Boudouard) | synthesis reactor | 550 | | 2 carbonmonoxide -> carbon + carbondioxide
+methanate carbon dioxide (Sabatier) | synthesis reactor | 350 | p=10 | carbondioxide + 4 hydrogen -> methane + 2 steam
+crack methane to carbon | synthesis reactor | 1000 | | methane -> carbon + 2 hydrogen
+split carbon dioxide to carbon (molten-carbonate cell) | molten-salt cell | 750 | | carbondioxide -> carbon + oxygen
+split carbon dioxide to monoxide (solid-oxide cell) | solid-oxide cell | 800 | | 2 carbondioxide -> 2 carbonmonoxide + oxygen
+gasify carbon with steam | synthesis reactor | 900 | | carbon + steam -> carbonmonoxide + hydrogen
+shift carbon monoxide with steam (water-gas shift) | synthesis reactor | 350 | | carbonmonoxide + steam -> carbondioxide + hydrogen
+char organic matter | retort | 500 | | organic -> carbon + steam
+
+## lime, magnesia, mortar
+calcine limestone | kiln | 900 | | calcite -> lime + carbondioxide
+calcine dolomite | kiln | 800 | | dolomite -> lime + magnesia + 2 carbondioxide
+calcine magnesite | kiln | 600 | | magnesite -> magnesia + carbondioxide
+dry brucite to magnesia | kiln | 450 | | brucite -> magnesia + steam
+slake lime | slaker | 100 | | lime + water -> slakedlime
+cure lime mortar (takes up carbon dioxide) | slaker | 25 | | slakedlime + carbondioxide -> calcite + water
+dry slaked lime | kiln | 500 | | slakedlime -> lime + steam
+hydrate magnesia to brucite | slaker | 100 | | magnesia + water -> brucite
+burn lime and silica to wollastonite | kiln | 1000 | | lime + quartz -> wollastonite
+neutralise sulfuric acid with lime (gypsum) | slaker | 80 | | lime + sulfuricacid + water -> gypsum
+
+## iron
+reduce hematite with hydrogen | reduction furnace | 800 | | hematite + 3 hydrogen -> 2 iron + 3 steam
+reduce magnetite with hydrogen | reduction furnace | 850 | | magnetite + 4 hydrogen -> 3 iron + 4 steam
+reduce hematite with carbon | blast furnace | 1500 | | hematite + 3 carbon -> 2 iron + 3 carbonmonoxide
+reduce hematite with carbon monoxide | blast furnace | 900 | | hematite + 3 carbonmonoxide -> 2 iron + 3 carbondioxide
+reduce hematite to magnetite with hydrogen | reduction furnace | 500 | | 3 hematite + hydrogen -> 2 magnetite + steam
+dehydrate goethite | kiln | 350 | | 2 goethite -> hematite + steam
+reduce ilmenite with hydrogen | reduction furnace | 1000 | | ilmenite + hydrogen -> iron + titaniumdioxide + steam
+reduce fayalite with hydrogen | reduction furnace | 1400 | | fayalite + 2 hydrogen -> 2 iron + quartz + 2 steam
+reduce fayalite with hydrogen and lime flux | reduction furnace | 1000 | | fayalite + 2 lime + 2 hydrogen -> 2 iron + belite + 2 steam
+reduce fayalite with carbon monoxide and lime flux | blast furnace | 1100 | | fayalite + 2 lime + 2 carbonmonoxide -> 2 iron + belite + 2 carbondioxide
+electrolyse molten fayalite | oxide cell | 1300 | | fayalite -> 2 iron + quartz + oxygen
+roast pyrite | roaster | 600 | | 4 pyrite + 11 oxygen -> 2 hematite + 8 sulfurdioxide
+
+## steel, cast iron and the alloys
+alloy mild steel | arc furnace | 1600 | hx=0 | 100 iron + carbon -> mildsteel
+alloy tool steel | arc furnace | 1600 | hx=0 | 20 iron + carbon -> toolsteel
+alloy cast iron | arc furnace | 1600 | hx=0 | 5 iron + carbon -> castiron
+alloy bronze | arc furnace | 1150 | hx=0 | 9 copper + tin -> bronze
+alloy brass | arc furnace | 1000 | hx=0 | 2 copper + zinc -> brass
+alloy aluminium-magnesium | arc furnace | 800 | hx=0 | 20 aluminium + magnesium -> aluminiummagnesium
+alloy aluminium-silicon | arc furnace | 800 | hx=0 | 8 aluminium + silicon -> aluminiumsilicon
+
+## silicon
+reduce quartz with carbon | arc furnace | 1900 | | quartz + 2 carbon -> silicon + 2 carbonmonoxide
+electrolyse silica | oxide cell | 1000 | | quartz -> silicon + oxygen
+reduce quartz with aluminium | arc furnace | 1000 | | 3 quartz + 4 aluminium -> 3 silicon + 2 alumina
+
+## aluminium
+dry gibbsite to alumina | kiln | 1000 | | 2 gibbsite -> alumina + 3 steam
+sinter albite with lime | rotary kiln | 1200 | | albite + 6 lime -> sodiumaluminate + 3 belite
+sinter anorthite with lime and soda | rotary kiln | 1200 | | anorthite + 3 lime + sodaash -> 2 sodiumaluminate + 2 belite + carbondioxide
+sinter fired clay with lime and soda | rotary kiln | 1200 | | firedclay + 4 lime + sodaash -> 2 sodiumaluminate + 2 belite + carbondioxide
+precipitate gibbsite with carbon dioxide | leach tank | 60 | | 2 sodiumaluminate + carbondioxide + 3 water -> 2 gibbsite + sodaash
+split alumina (Hall-Heroult) | pot line | 960 | | 2 alumina + 3 carbon -> 4 aluminium + 3 carbondioxide
+split alumina (inert anode) | inert-anode pot line | 960 | | 2 alumina -> 4 aluminium + 3 oxygen
+sinter spinel refractory | kiln | 1500 | | magnesia + alumina -> spinel
+
+## magnesium
+split forsterite with lime | rotary kiln | 1300 | | forsterite + 2 lime -> 2 magnesia + belite
+reduce magnesia with silicon (Pidgeon) | retort | 1200 | p=0.01 | 2 magnesia + 2 lime + silicon -> 2 magnesiumvapour + belite
+condense magnesium vapour | condenser | 650 | | magnesiumvapour -> magnesium
+chlorinate magnesia with hydrogen chloride | reactor | 400 | | magnesia + 2 hydrogenchloride -> magnesiumchloride + steam
+chlorinate forsterite with hydrogen chloride | reactor | 300 | | forsterite + 4 hydrogenchloride -> 2 magnesiumchloride + quartz + 2 steam
+electrolyse molten magnesium chloride | molten-salt cell | 700 | | magnesiumchloride -> magnesium + chlorine
+electrolyse magnesia in flux | oxide cell | 900 | | 2 magnesia -> 2 magnesium + oxygen
+dehydrate clinochlore | kiln | 800 | | clinochlore -> 2 forsterite + spinel + quartz + 4 steam
+dehydrate tremolite | kiln | 900 | | 2 tremolite -> 4 diopside + 3 enstatite + 2 quartz + 2 steam
+
+## sodium, chlorine, calcium, alkalis and acids
+split salt (molten-salt electrolysis) | molten-salt cell | 800 | | 2 halite -> 2 sodium + chlorine
+split brine (chlor-alkali) | chlor-alkali cell | 80 | | 2 halite + 2 water -> 2 causticsoda + chlorine + hydrogen
+burn hydrogen in chlorine | burner | 400 | hx=0 | hydrogen + chlorine -> 2 hydrogenchloride
+make soda ash from caustic soda and carbon dioxide | leach tank | 60 | | 2 causticsoda + carbondioxide -> sodaash + water
+melt water glass | glass furnace | 1100 | | sodaash + quartz -> sodiumsilicate + carbondioxide
+chlorinate lime with hydrogen chloride | reactor | 400 | | lime + 2 hydrogenchloride -> calciumchloride + steam
+split calcium chloride (molten-salt electrolysis) | molten-salt cell | 800 | | calciumchloride -> calcium + chlorine
+oxidise sulfur dioxide (contact process) | synthesis reactor | 450 | | 2 sulfurdioxide + oxygen -> 2 sulfurtrioxide
+absorb sulfur trioxide in water | absorber | 80 | | sulfurtrioxide + water -> sulfuricacid
+
+## titanium
+electro-deoxidise rutile (molten calcium chloride) | oxide cell | 900 | | titaniumdioxide -> titanium + oxygen
+chlorinate rutile | reactor | 900 | | titaniumdioxide + 2 chlorine + carbon -> titaniumtetrachloride + carbondioxide
+reduce titanium tetrachloride with magnesium (Kroll) | retort | 850 | | titaniumtetrachloride + 2 magnesium -> titanium + 2 magnesiumchloride
+
+## cement, glass, ceramics, plaster
+burn cement clinker | rotary kiln | 1450 | | 3 calcite + quartz -> clinker + 3 carbondioxide
+burn belite cement | rotary kiln | 1300 | | 2 calcite + quartz -> belite + 2 carbondioxide
+burn belite to alite | rotary kiln | 1450 | | belite + lime -> clinker
+melt glass | glass furnace | 1500 | | 6 quartz + sodaash + calcite -> glass + 2 carbondioxide
+melt borosilicate glass | glass furnace | 1550 | | 21 quartz + 3 boricoxide + sodaash -> borosilicate + carbondioxide
+fire clay | kiln | 700 | | kaolinite -> firedclay + 2 steam
+cook gypsum to plaster | kiln | 150 | | 2 gypsum -> plaster + 3 steam
+
+## the veins' metals, refined (judgment: electro-refining, about a megajoule a kilogram)
+refine vein copper | refinery | 60 | kj=63.5 | element_copper -> copper
+refine vein zinc | refinery | 60 | kj=65.4 | element_zinc -> zinc
+refine vein lead | refinery | 60 | kj=207 | element_lead -> lead
+refine vein tin | refinery | 60 | kj=118.7 | element_tin -> tin
+refine vein silver | refinery | 60 | kj=107.9 | element_silver -> silver
+refine vein gold | refinery | 60 | kj=197 | element_gold -> gold
+refine vein chromium | refinery | 60 | kj=156 | element_chromium -> chromium
+refine vein boron | refinery | 60 | kj=54 | element_boron -> boron
+oxidise boron to boric oxide | burner | 700 | | 4 boron + 3 oxygen -> 2 boricoxide
+
+## sea water, brines and the evaporites (the sea is free; a tonne of Millero's holds 28 mol of sulphate and 51 of magnesium)
+treat sea water with lime (the bittern process) | sea water plant | 25 | kjt=5000 | seawater + {mg} slakedlime -> {mg} brucite + {s} gypsum + seabrine
+evaporate the sea's brine to salts | multi-effect evaporator | 100 | | seabrine -> {w_brine} steam + {na} halite + {k} sylvite + {ca_brine} calciumchloride
+evaporate sea water to dry salts and anhydrite | multi-effect evaporator | 100 | | seawater -> {w} steam + {na} halite + {k} sylvite + {ca_brine} magnesiumchloride + {mgso4} magnesiumsulfate + {ca} anhydrite
+hydrate anhydrite to gypsum | slaker | 25 | | anhydrite + 2 water -> gypsum
+dry gypsum to anhydrite | kiln | 200 | | gypsum -> anhydrite + 2 steam
+dry epsomite to magnesium sulfate | kiln | 400 | | epsomite -> magnesiumsulfate + 7 steam
+dry mirabilite to sodium sulfate | kiln | 200 | | mirabilite -> sodiumsulfate + 10 steam
+
+## sulphur out of sulphates, volcanic gas and the rock
+decompose anhydrite with hydrogen | reduction furnace | 1000 | | anhydrite + hydrogen -> lime + sulfurdioxide + steam
+decompose anhydrite with carbon monoxide | reduction furnace | 1000 | | anhydrite + carbonmonoxide -> lime + sulfurdioxide + carbondioxide
+decompose anhydrite with carbon | reduction furnace | 1000 | | 2 anhydrite + carbon -> 2 lime + 2 sulfurdioxide + carbondioxide
+decompose anhydrite with silica (Muller-Kuhne without coke) | rotary kiln | 1300 | | 2 anhydrite + 2 quartz -> 2 wollastonite + 2 sulfurdioxide + oxygen
+decompose magnesium sulfate | kiln | 1150 | | magnesiumsulfate -> magnesia + sulfurtrioxide
+reduce anhydrite to calcium sulfide with hydrogen | reduction furnace | 800 | | anhydrite + 4 hydrogen -> calciumsulfide + 4 steam
+free hydrogen sulfide from calcium sulfide with carbon dioxide | leach tank | 60 | | calciumsulfide + carbondioxide + water -> calcite + hydrogensulfide
+reduce sodium sulfate with hydrogen | reduction furnace | 800 | | sodiumsulfate + 4 hydrogen -> sodiumsulfide + 4 steam
+soda ash and hydrogen sulfide from sodium sulfide and carbon dioxide | leach tank | 60 | | sodiumsulfide + carbondioxide + water -> sodaash + hydrogensulfide
+burn hydrogen sulfide to sulfur dioxide | burner | 800 | | 2 hydrogensulfide + 3 oxygen -> 2 sulfurdioxide + 2 steam
+make sulfur from hydrogen sulfide and sulfur dioxide (Claus) | synthesis reactor | 250 | | 2 hydrogensulfide + sulfurdioxide -> 3 sulfur + 2 steam
+burn sulfur | burner | 600 | | sulfur + oxygen -> sulfurdioxide
+recover sulfur from the rock (crush, roast, wash) | refinery | 60 | kj=1500 | element_sulfur -> sulfur
+make sodium sulfate and hydrogen chloride from salt and sulfuric acid (Mannheim) | reactor | 600 | | 2 halite + sulfuricacid -> sodiumsulfate + 2 hydrogenchloride
+
+## acids that need no sulphur
+absorb hydrogen chloride in water (hydrochloric acid) | absorber | 40 | | hydrogenchloride + 4 water -> hydrochloricacid
+pyrohydrolyse magnesium chloride | reactor | 600 | | magnesiumchloride + steam -> magnesia + 2 hydrogenchloride
+oxidise ammonia to nitric oxide (Ostwald) | synthesis reactor | 850 | | 4 ammonia + 5 oxygen -> 4 nitricoxide + 6 steam
+oxidise nitric oxide to nitrogen dioxide | synthesis reactor | 100 | | 2 nitricoxide + oxygen -> 2 nitrogendioxide
+absorb nitrogen dioxide in water (nitric acid) | absorber | 30 | | 3 nitrogendioxide + 4 water -> nitricacid + nitricoxide
+reduce apatite with carbon and silica (phosphorus furnace) | arc furnace | 1500 | | 4 apatite + 20 quartz + 30 carbon -> 20 wollastonite + 3 phosphorus + 30 carbonmonoxide + 2 steam
+burn phosphorus | burner | 600 | | phosphorus + 5 oxygen -> phosphoruspentoxide
+hydrate phosphorus pentoxide to phosphoric acid | absorber | 80 | | phosphoruspentoxide + 6 water -> 4 phosphoricacid
+hydrate boric oxide to boric acid | leach tank | 80 | | boricoxide + 3 water -> 2 boricacid
+make sodium bicarbonate from soda ash, carbon dioxide and water | leach tank | 30 | | sodaash + carbondioxide + water -> 2 sodiumbicarbonate
+carbonate magnesia to magnesite | synthesis reactor | 250 | | magnesia + carbondioxide -> magnesite
+
+## plasters, limes, mortars and cements beyond gypsum
+set plaster | slaker | 25 | | plaster + 3 water -> 2 gypsum
+mix hydraulic lime | slaker | 25 | | belite + slakedlime -> hydrauliclime
+set hydraulic lime | slaker | 25 | | hydrauliclime + carbondioxide -> calcite + belite + water
+mix lime-pozzolan mortar | slaker | 25 | | slakedlime + opal -> pozzolanicmortar
+set lime-pozzolan mortar | slaker | 25 | | pozzolanicmortar -> calciumsilicatehydrate
+mix magnesia (Sorel) cement | slaker | 25 | | 5 magnesia + magnesiumchloride + 13 water -> sorelcement
+mix clay plaster | slaker | 25 | | kaolinite + 2 quartz -> clayplaster
