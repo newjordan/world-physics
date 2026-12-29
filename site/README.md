@@ -20,7 +20,7 @@ The inputs are pinned to the published v0.11.0 models ZIP and v0.5.0 atlases. Th
 
 - `samples.py` copies each pair of scene meshes, the terrain VOX, placement manifest and license into an individual ZIP.
 - `renderer.js` reads gzip-compressed GLBs. It keeps both terrain presentations at the original relative scale, with a display camera for each view.
-- `posters.mjs` renders the still images and `cover.mjs` creates the link preview. Copy the reviewed cover to `docs/world-22.jpg` when updating the repository banner.
+- `posters.mjs` renders the still images and `cover.mjs` renders the wide, square and vertical artwork. `media.py` packages those images with the original Blender and Godot screenshots, captions and credits. Copy the reviewed cover to `docs/world-22.jpg` when updating the repository banner.
 - `test.mjs` checks interactive and fallback views, responsive layouts, keyboard input, shared links and downloaded ZIPs.
 
 ## Check the published build

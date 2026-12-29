@@ -1,4 +1,4 @@
-// A separate wide composition for the GitHub README and link previews.
+// Compose the cover and two share graphics from the models with no UI overlays.
 import { root, withBrowser } from "./browser.mjs";
 await withBrowser(async (browser, base) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 640 } });
@@ -57,5 +57,43 @@ await withBrowser(async (browser, base) => {
     await document.fonts.ready;
     await document.querySelector(".over img").decode();
   });
-  await page.screenshot({ path: root + "world-22.jpg", type: "jpeg", quality: 95 });
+  const shoot = (name) => page.screenshot({ path: root + name + ".jpg", type: "jpeg", quality: 95 });
+  await shoot("world-22");
+
+  // Recompose the two independent 3D views for a square post and a vertical story.
+  await page.evaluate(() => {
+    const style = document.createElement("style");
+    style.textContent = `
+      .sky{height:100vh;background:radial-gradient(ellipse 67% 50% at 66% 46%,#194655,#0a2130 54%,transparent 96%),#06141e}
+      .copy{inset:0;display:flex;flex-direction:column;align-items:center;text-align:center}
+      .over{position:absolute;top:45px;font:740 40px Manrope;color:#fafcf6;gap:11px;letter-spacing:-.04em}
+      .over img{width:60px;height:60px}
+      h1{position:absolute;top:121px;margin:0;font-size:71px;letter-spacing:-.044em}
+      .tagline{position:absolute;bottom:102px;font:700 35px Manrope;color:var(--mint)}
+      .formats{position:absolute;bottom:55px;margin:0;color:#c4d8dd;font:500 28px DM;letter-spacing:.01em}
+      #ball{width:676px;right:80px;top:214px}
+      #forest{width:540px;left:57px;bottom:129px}
+      @media (min-height:1500px) {
+        .over{top:166px;font-size:51px}
+        .over img{width:80px;height:80px}
+        h1{top:308px;font-size:112px;max-width:850px;line-height:1.03}
+        .tagline{bottom:256px;font-size:42px}
+        .formats{bottom:190px;font-size:36px}
+        #ball{width:906px;right:6px;top:613px}
+        #forest{width:730px;left:20px;bottom:330px}
+      }`;
+    document.head.append(style);
+    document.querySelector(".over").lastChild.replaceWith("World Physics");
+    document.querySelector("h1").innerHTML = "A planet you can <em>take apart.</em>";
+    document.querySelector(".tagline").textContent = "Explore in 3D and download free assets";
+    document.querySelector(".formats").textContent = "newjordan.github.io/world-physics";
+  });
+  for (const [name, height] of [
+    ["square", 1080],
+    ["vertical", 1920],
+  ]) {
+    await page.setViewportSize({ width: 1080, height });
+    await page.evaluate(() => document.fonts.ready);
+    await shoot("world-22-" + name);
+  }
 });

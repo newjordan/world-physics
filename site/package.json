@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.mjs && node posters.mjs && node cover.mjs",
+    "build": "node build.mjs && node posters.mjs && node cover.mjs && python3 media.py",
     "test": "node test.mjs"
   },
   "dependencies": {

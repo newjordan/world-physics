@@ -64,6 +64,6 @@ python3 tools/world_pack.py target/mesa --seed 41 --face 32 --site Mesa 138 130 
 
 ---
 
-[Release notes and checksums](https://github.com/newjordan/world-physics/releases/tag/v0.11.0) · [Report an issue](https://github.com/newjordan/world-physics/issues) · [License](LICENSE)
+[Release notes and checksums](https://github.com/newjordan/world-physics/releases/tag/v0.11.0) · [Media kit](docs/PRESS.md) · [Report an issue](https://github.com/newjordan/world-physics/issues) · [License](LICENSE)
 
 Looking for the model experiments? [Planet Evals](https://github.com/newjordan/planet-evals) is a separate project. The [original combined release](https://github.com/newjordan/world-physics/releases/tag/v0.1.0) remains available.
