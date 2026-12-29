@@ -43,7 +43,7 @@ if (!onlyCode) {
     copyFileSync(region + "/" + input, out + "/" + output);
   }
   // The detailed chemistry grid is an independent, much slower simulation.
-  const name = "chemistry-22-24.html";
+  const name = "cores-22-24.json";
   const dist = "../dist/v0.5.0/" + name;
   const chemistry = existsSync(dist) ? dist : source + "/" + name;
   if (!existsSync(chemistry))
@@ -55,9 +55,11 @@ if (!onlyCode) {
       chemistry,
       "https://github.com/newjordan/world-physics/releases/download/v0.5.0/" + name,
     ]);
-  if (digest(chemistry) !== "11bf66e49642aa40f6eee22c01d916ce3809b7525962309bb6befdfc0b36d1dd")
-    throw Error("Unexpected chemical atlas");
-  copyFileSync(chemistry, out + "/" + name);
+  if (digest(chemistry) !== "3592e719fa4f43aa65259ee5a8f74749ee1932602bac85aebc4e76c2bba18862")
+    throw Error("Unexpected chemical survey");
+  const viewer = source + "/chemistry-22-24.html";
+  if (!existsSync(viewer)) execFileSync(resolve(binary), ["cores", chemistry, viewer]);
+  copyFileSync(viewer, out + "/chemistry-22-24.html");
 }
 const cells = atlas.cells.map(([z, t, rain, , , flow, , cover, , , rock]) => [
   z,

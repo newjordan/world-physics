@@ -3,6 +3,7 @@ pub(super) mod asset;
 mod atlas;
 pub(super) mod chemistry;
 mod history;
+mod survey;
 
 use serde_json::json;
 use std::{fs, io::BufWriter, path::Path};

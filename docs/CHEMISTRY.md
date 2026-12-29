@@ -4,6 +4,8 @@
 
 For the data alone, download the [spreadsheet](https://github.com/newjordan/world-physics/releases/download/v0.5.0/beds-22-24.csv), [core profiles](https://github.com/newjordan/world-physics/releases/download/v0.5.0/cores-22-24.json) and the [matching surface and history](https://github.com/newjordan/world-physics/releases/download/v0.5.0/realm-22-24.json). The profiles can be opened directly with `cargo run --release --locked -- cores cores-22-24.json survey.html` from the source checkout.
 
+Use the [current online atlas](https://newjordan.github.io/world-physics/chemistry-22-24.html) to save requests for a particular core and depth. The [agent](AGENT.md#query-a-chemical-survey) reads the same profiles directly, including single-core files. You can also use the current CLI to open an older core file in the updated viewer.
+
 ## Find a thin copper-rich bed
 
 Leave the map on copper and choose **Peak in all beds**. The atlas jumps to **180, 12 km**. This is the fifth bed down, a layer of volcanic sandstone about 1.21 m thick. It begins 136.47 m below the local surface. The bed has 508.9427 ppm copper. The sandstone at the top of the same core has 66.18084 ppm.

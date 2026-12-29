@@ -18,6 +18,6 @@ python3 -m http.server --bind 127.0.0.1 --directory ../target/simulator-site 800
 
 Set `CHROMIUM_PATH` to use an existing Chromium installation instead of installing one. Open [the local site](http://127.0.0.1:8000/).
 
-The build asks the agent to create seed 22 and a 32-cell face globe. It caches the source simulation by binary digest. The first run can take minutes. The chemistry viewer uses the checksum-pinned v0.5.0 survey from `dist` or GitHub Releases. Playwright renders stills and the cover from the same simulated planet. Use `node build.mjs --code-only` for code changes after the first full build.
+The build asks the agent to create seed 22 and a 32-cell face globe. It caches the source simulation by binary digest. The first run can take minutes. The CLI builds the chemistry viewer from checksum-pinned v0.5.0 core profiles in `dist` or on GitHub Releases. The browser tests download the displayed profiles and replay the selected depth with that CLI. Playwright renders stills and the cover from the same simulated planet. Use `node build.mjs --code-only` for code changes after the first full build.
 
 Only publish the reviewed contents of `target/simulator-site` on `gh-pages`, including `.nojekyll`, the MIT notices and the SIL Open Font Licenses for DM Sans and Manrope. Check a deployment with `npm test -- https://newjordan.github.io/world-physics/`.

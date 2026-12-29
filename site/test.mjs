@@ -1,5 +1,7 @@
 // Exercise the same public interactions locally and on GitHub Pages.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { readFile } from "node:fs/promises";
 import { root, withBrowser } from "./browser.mjs";
 const sample = JSON.parse(await readFile(root + "region.json"));
@@ -80,7 +82,7 @@ await withBrowser(async (browser, base) => {
         .split("\n")
         .filter((s) => s.startsWith("{"))
         .map((s) => JSON.parse(s).op),
-      ["create", "chemistry", "biomes"],
+      ["create", "chemistry", "survey", "biomes"],
     );
     await fit();
     if (width === 1440) {
@@ -93,13 +95,11 @@ await withBrowser(async (browser, base) => {
         rocks: sample.rocks.map((name) => ({ name })),
         cells: sample.cells.map(([z, t, rain, flow, k, r]) => [z, t, rain, 0, 0, flow, null, k, 0, 0, [r]]),
       };
-      await page
-        .locator("#local")
-        .setInputFiles({
-          name: "world.json",
-          mimeType: "application/json",
-          buffer: Buffer.from(JSON.stringify(local)),
-        });
+      await page.locator("#local").setInputFiles({
+        name: "world.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify(local)),
+      });
       await page.locator("#restore").waitFor();
       assert.match(await page.locator("#session").innerText(), /world-41/);
       assert.ok(await page.locator("#atlas").isHidden());
@@ -127,6 +127,49 @@ await withBrowser(async (browser, base) => {
     await fit();
     await page.goto(base + "chemistry-22-24.html");
     assert.equal(JSON.parse(await page.locator("#cores").textContent()).columns.length, 70);
+    await page.locator("#metric").selectOption("Cu");
+    await page.locator("#richest").click();
+    await page.locator("#requests summary").click();
+    await page.locator("#depth").fill("137");
+    await page.locator("#depth").press("Enter");
+    const lines = await page.locator("#agentLines").inputValue();
+    assert.deepEqual(
+      lines.split("\n").map((line) => JSON.parse(line)),
+      [
+        { op: "core", at_km: [180, 12], spacing_km: 24, depth_m: 137 },
+        { op: "assay", metric: "Cu", map: true, spacing_km: 24, depth_m: 137 },
+      ],
+    );
+    const [saved] = await Promise.all([
+      page.waitForEvent("download"),
+      page.locator("#saveRequests").click(),
+    ]);
+    assert.equal(await readFile(await saved.path(), "utf8"), lines + "\n");
+    assert.ok(
+      (await page.locator("#agentCommand").innerText()).endsWith(" < " + saved.suggestedFilename()),
+    );
+    if (width === 1440) {
+      const [cores] = await Promise.all([page.waitForEvent("download"), page.locator("#download").click()]);
+      assert.equal(
+        await page.locator("#agentCommand").innerText(),
+        `target/release/world-physics agent ${cores.suggestedFilename()} < ${saved.suggestedFilename()}`,
+      );
+      const binary = fileURLToPath(new URL("../target/release/world-physics", import.meta.url));
+      const replies = execFileSync(binary, ["agent", await cores.path()], {
+        input: await readFile(await saved.path()),
+        encoding: "utf8",
+      });
+      const [core, assay] = replies
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line).result);
+      assert.equal(core.layers[0].trace_ppm.Cu, 508.9427);
+      assert.equal(assay.map.rows.length, 70);
+      assert.deepEqual(assay.map.rows[7], [180, 12, 5, 508.9427]);
+    }
+    await page.locator("#metric").selectOption("Li");
+    assert.equal(JSON.parse((await page.locator("#agentLines").inputValue()).split("\n")[1]).metric, "Li");
+    await fit();
     assert.deepEqual(errors, []);
     console.log(width, "px", fallback ? "still preview" : "3D", "map, agent, atlas and chemistry OK");
     await page.close();

@@ -20,7 +20,85 @@ def session(folder, requests):
     return replies
 
 
+def sample_cores():
+    def bed(m, cu, glass):
+        solid = {} if glass is None or glass == 1 else {"albite": 1 - glass}
+        return dict(name="test bed", thickness_m=m, phase_fraction=solid,
+                    glass_fraction=glass, trace_ppm={} if cu is None else {"Cu": cu})
+
+    def column(x, beds):
+        return dict(x=x, y=4, elev_m=3, crust="test", stack=beds)
+
+    return dict(
+        format="world-physics-cores-1", version="test", seed=22,
+        column_km2=1, grid_n=8, epochs=2,
+        columns=[
+            column(4, [bed(3, 0, 1), bed(0, 90, 0), bed(1, 5, .25)]),
+            column(12, [bed(4, 5, 0)]),
+            column(20, [bed(8, None, None)]),
+            column(28, []),
+        ],
+    )
+
+
 class AgentTest(unittest.TestCase):
+    def test_chemical_file(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            path = Path(scratch) / "cores.json"
+            path.write_text(json.dumps(sample_cores()))
+            raw = path.read_bytes()
+            invalid = [
+                {"op": "survey", "spacing_km": 24},
+                {"op": "biomes"},
+                {"op": "chemistry"},
+                {"op": "assay", "metric": "unknown"},
+                {"op": "assay", "metric": "Cu", "map": True},
+                {"op": "assay", "metric": "Cu", "depth_m": -1},
+                {"op": "assay", "metric": "Cu", "limit": 0},
+                {"op": "core", "at_km": [4, 5]},
+                {"op": "core", "at_km": [4, 4], "bed": 0},
+                {"op": "core", "at_km": [4, 4], "bed": 1, "depth_m": 3},
+                {"op": "core", "at_km": [4, 4], "depth_m": -1},
+                {"op": "survey", "spacing_km": 24},
+            ]
+            replies = session(path, invalid + [
+                {"op": "survey"},
+                {"op": "assay", "metric": "Cu", "limit": 1},
+                {"op": "assay", "metric": "Cu", "depth_m": 0, "map": True},
+                {"op": "assay", "metric": "albite", "depth_m": 3, "map": True},
+                {"op": "core", "at_km": [4, 4], "depth_m": 3},
+                {"op": "core", "at_km": [4, 4], "bed": 2},
+                {"op": "core", "at_km": [4, 4], "depth_m": 4},
+            ])
+            self.assertEqual(raw, path.read_bytes())
+            self.assertTrue(all(not r["ok"] for r in replies[:len(invalid)]))
+            info, peak, surface, solid, contact, thin, deep = [
+                r["result"] for r in replies[len(invalid):]
+            ]
+            self.assertEqual(info["survey"]["spacing_km"], 8)
+            self.assertEqual(info["beds"], 5)
+            self.assertEqual(info["solid_percent"], ["albite", "glass"])
+            self.assertEqual(peak["unit"], "ppm")
+            self.assertEqual(peak["positive"], 2)
+            self.assertEqual(len(peak["matches"]), 1)
+            self.assertEqual(peak["matches"][0]["at_km"], [4, 4])
+            self.assertEqual(peak["matches"][0]["bed"], 3)
+            self.assertEqual(surface["map"]["rows"], [
+                [4, 4, 1, 0], [12, 4, 1, 5], [20, 4, 1, None], [28, 4, None, None],
+            ])
+            for counter in ["zero", "positive", "missing", "below_stack"]:
+                self.assertEqual(surface[counter], 1)
+            self.assertEqual(solid["unit"], "%")
+            self.assertEqual(solid["map"]["rows"][0][-1], 75)
+            self.assertEqual(contact["layers"][0]["bed"], 3)
+            self.assertEqual(thin["layers"][0]["thickness_m"], 0)
+            self.assertEqual(deep["layers"], [])
+            self.assertTrue(deep["below_stack"])
+            data = sample_cores()
+            data["columns"][0]["stack"][0]["glass_fraction"] = .5
+            path.write_text(json.dumps(data))
+            self.assertFalse(session(path, [{"op": "survey"}])[0]["ok"])
+
     def test_region(self):
         with tempfile.TemporaryDirectory() as scratch:
             root = Path(scratch) / "world"
@@ -74,6 +152,25 @@ class AgentTest(unittest.TestCase):
                     for pos, lo, hi in zip([x, y], ctx["min_m"], ctx["max_exclusive_m"]):
                         self.assertLessEqual(lo, pos * 1000 + 500)
                         self.assertLess(pos * 1000 + 500, hi)
+            # A session must check the grid against the directory and world,
+            # and retain the previous grid if a switch fails validation.
+            for km, seed in [(8, 22), (10, 22), (12, 23)]:
+                directory = root / f"chemistry-{km}"
+                directory.mkdir()
+                data = sample_cores()
+                data["seed"] = seed
+                if km == 12:
+                    data["grid_n"] = km
+                    for i, column in enumerate(data["columns"]):
+                        column["x"] = 6 + km * i
+                (directory / "cores.json").write_text(json.dumps(data))
+            surveys = session(root, [
+                {"op": "survey", "spacing_km": km} for km in (8, 10, 12, 24, 8)
+            ])
+            self.assertEqual([r["ok"] for r in surveys], [True, False, False, False, True])
+            self.assertIn("spacing", surveys[1]["error"])
+            self.assertIn("seed", surveys[2]["error"])
+            self.assertEqual(surveys[0]["result"], surveys[-1]["result"])
             invalid = [
                 {"op": "create", "seed": 9},
                 {"op": "slice", "biome": "not present", "out": "bad"},

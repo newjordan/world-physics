@@ -11,6 +11,7 @@ const HELP: &str = "World Physics · generate and explore a world
       or --fine for these files with 16 m erosion modelling (can take minutes).
   world-physics planet SEED NEW_DIRECTORY [FACE]   Export the globe, cutaway, voxels and crust
   world-physics agent DIRECTORY [JSON]    Create or open a world, inspect cells and slice by biome
+  world-physics agent CORES.json [JSON]   Query an existing chemical survey without a simulation
       Omit JSON for a persistent JSON Lines session. Start with {\"op\":\"help\"}.
   world-physics chemistry SEED KM NEW_DIRECTORY    Chemical atlas and rock cores (4..48 km spacing)
   world-physics cores CORES.json NEW.html  Reopen chemical cores without a simulation

@@ -80,3 +80,42 @@ A cave search without a floor centres its vertical window on the largest centre-
 `irrigate` is a **read-only annual scenario** with one inland source and one 1 km² land cell. Supply a nonnegative integer depth in millimetres. One millimetre over this cell is 1,000 m³. The model caps net consumption by the unmet evaporative demand of the field and the smallest baseline flow along the downstream route. It subtracts the same consumed volume from each downstream reading. Repeated calls are independent.
 
 This calculation assumes conveyance is possible and all applied water is consumed. It does not route canals, simulate pumping or return flows, change crops or update the saved world. The annual estimates do not resolve seasonal supply.
+
+## Query a chemical survey
+
+You can start with the [World 22 core file](https://github.com/newjordan/world-physics/releases/download/v0.5.0/cores-22-24.json). Save it in the project directory. This read-only session uses the downloaded measurements directly and skips world generation.
+
+```sh
+target/release/world-physics agent cores-22-24.json <<'JSON'
+{"op":"survey"}
+{"op":"assay","metric":"Cu","limit":1}
+{"op":"core","at_km":[180,12],"depth_m":137}
+{"op":"assay","metric":"Li","depth_m":137,"map":true}
+JSON
+```
+
+On World 22 at 24 km spacing, the copper peak is in bed 5 of the core at **180, 12 km**. At 137 m depth this volcanic sandstone contains 508.9427 ppm copper and 56.9991 ppm lithium. The final request returns a lithium reading for each sampled column at that depth.
+
+The Python example can follow a peak straight to its core, bed and climate record. Omit `--depth-m` to search all depths.
+
+```sh
+python3 examples/agent.py cores-22-24.json --metric Cu --depth-m 137
+```
+
+You can also open the [chemical atlas](https://newjordan.github.io/world-physics/chemistry-22-24.html), select an element, location and depth, and expand **Query this depth with an agent**. Save both the requests and core data. The command in the panel replays that selection offline.
+
+### Survey operations
+
+| Operation | Input | Result |
+| --- | --- | --- |
+| `survey` | No required fields | Get coordinate axes, column and bed counts, deepest sample and the available metrics grouped by unit. |
+| `assay` | A case-sensitive `metric` from `trace_ppm` or `solid_percent`. Optional `depth_m`, `map` and `limit` | Return the largest positive readings, with bed numbers and intervals. Omit the depth to search all beds of positive thickness. At a specified depth use `map: true` to include every column. |
+| `core` | Exact `at_km: [x,y]`. Optionally select either `depth_m` or a one-based `bed` | Read the whole core log or a single layer. The log includes trace concentrations, solid mass fractions and the end-of-epoch climate record when available. |
+
+In a world directory, first run `{"op":"chemistry","spacing_km":24}` once. These three queries accept `spacing_km` to select a saved survey, defaulting to 24. The agent checks the seed and spacing before opening it. A session opened directly on a file uses the file's own spacing. It accepts `help` and the three operations above.
+
+- Pick an exact pair from `x_km` and `y_km`. The chemical grid is independent of the terrain. A core's coordinates do not identify the chemistry of a voxel.
+- Depth is a nonnegative number of metres below each local surface. A contact belongs to the lower bed. Zero-thickness entries remain accessible by bed number. A core query beyond the log returns `below_stack: true` and empty `layers`.
+- Trace elements are in ppm by total bed mass. In `assay`, solid phase readings use percentages of solid mass. In a `core` log, `phase_fraction` and `glass_fraction` are fractions from 0 to 1. [Reading a core](CHEMISTRY.md) explains the measurements and climate history.
+- An assay returns up to `limit` matches (1–100, default 5). Ties follow row order, then surface-first bed order. Counts for `positive`, `zero`, `missing` and `below_stack` cover the whole search.
+- `map.rows` follows row order. Each row is `[x_km,y_km,bed,value]`. A zero is a measured zero. A null value with a bed number means no assay. Two nulls mean the core ends above this depth.

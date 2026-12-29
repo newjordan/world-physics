@@ -106,7 +106,7 @@ fn viewer(cores: &str) -> String {
         .replace("__CORE_DATA__", &cores.replace('<', "\\u003c"))
 }
 
-fn validate(data: &Value) -> Result<()> {
+pub(super) fn validate(data: &Value) -> Result<()> {
     if data["format"] != "world-physics-cores-1"
         || !data["seed"].is_u64()
         || !data["column_km2"].as_f64().is_some_and(|x| x > 0.0)

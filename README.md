@@ -49,7 +49,7 @@ The [agent guide](docs/AGENT.md) covers every operation, units and error handlin
 | Where does this river get its water? | [Open the atlas](https://newjordan.github.io/world-physics/world-22.html#cell=111,89), select **Rivers** and follow the catchment upstream. |
 | How much water could be diverted? | [Compare annual irrigation scenarios](docs/AGENT.md#water-and-irrigation) against the available flow and local water demand. |
 | What lies below the surface? | [Find a cave](docs/AGENT.md#caves-and-rock) and inspect the wet and dry intervals in a column. |
-| How does the chemistry change with depth? | [Explore a chemical survey](https://newjordan.github.io/world-physics/chemistry-22-24.html) or [run one](docs/CHEMISTRY.md). The survey has its own grid and history. |
+| How does the chemistry change with depth? | [Explore a chemical survey](https://newjordan.github.io/world-physics/chemistry-22-24.html), [read a core with an agent](docs/AGENT.md#query-a-chemical-survey) or [run a survey](docs/CHEMISTRY.md). The survey has its own grid and history. |
 | Can I use my own renderer or engine? | Read the [voxel format](docs/VOXELS.md), [height fields](docs/SURFACES.md), [planet coordinates](docs/PLANETS.md) or [Godot loader](integrations/godot/README.md). |
 
 The models use different scales and approximations. [Simulation notes](docs/SIMULATOR.md) explain what the results mean, cite the research and describe validation limits.
