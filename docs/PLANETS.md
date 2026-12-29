@@ -1,6 +1,6 @@
 # World Physics planet kit
 
-[Download all three planets](https://github.com/newjordan/world-physics/releases/download/v0.10.0/world-physics-planets.zip) · [Download the offline explorer](https://github.com/newjordan/world-physics/releases/download/v0.10.0/planet-explorer.html) · [Get the generator](https://github.com/newjordan/world-physics/tree/v0.10.0)
+[Download all three planets](https://github.com/newjordan/world-physics/releases/download/v0.10.1/world-physics-planets.zip) · [Download the offline explorer](https://github.com/newjordan/world-physics/releases/download/v0.10.1/planet-explorer.html) · [Get the generator](https://github.com/newjordan/world-physics/tree/v0.10.1)
 
 Import `22/planet.glb` into a scene with a directional light. Rotate the model around its Y axis to watch the light catch the oceans. Swap in `22/cutaway.glb` at the same transform to see the mantle and core. Open `22/planet.vox` in a voxel editor to make your own cut. For a scene at human scale, start with `22/landing/surface.glb` or `22/landing/terrain.vox`.
 
@@ -22,7 +22,7 @@ Drag the globe or focus it and use the arrows. Scroll or press + and − to zoom
 
 ## Make another planet
 
-From a [source checkout](https://github.com/newjordan/world-physics/tree/v0.10.0), build the CLI with Rust. Use new output directories for each command.
+From a [source checkout](https://github.com/newjordan/world-physics/tree/v0.10.1), build the CLI with Rust. Use new output directories for each command.
 
 ```sh
 cargo build --release --locked
@@ -30,7 +30,7 @@ target/release/world-physics planet 22 target/my-planet 64
 target/release/world-physics voxels 22 169 27 target/my-coast 32 64 --surface
 ```
 
-`planet SEED NEW_DIRECTORY [FACE]` writes one planet, its maps and region. The second command exports a separate landscape. If the explorer shows a command starting with `world-physics`, substitute the path to your binary. The [terrain guide](https://github.com/newjordan/world-physics/blob/v0.10.0/docs/SURFACES.md) explains how to add the slower erosion pass with `--fine`.
+`planet SEED NEW_DIRECTORY [FACE]` writes one planet, its maps and region. The second command exports a separate landscape. If the explorer shows a command starting with `world-physics`, substitute the path to your binary. The [terrain guide](https://github.com/newjordan/world-physics/blob/v0.10.1/docs/SURFACES.md) explains how to add the slower erosion pass with `--fine`.
 
 To build a ZIP and an offline explorer with one landing per planet, use Python 3.10 or newer. The packager uses only the standard library.
 
@@ -88,9 +88,9 @@ if column["kind"] == "ocean":
     print("Ridge source, wt%", dict(zip(crust["oxide_order"], melt)))
 ```
 
-At face size 64 each globe has 24,576 crust cells. Their centres and areas in steradians describe the coarser plate grid. A cell's `ground_m` can differ from the interpolated map height. Continental crust can lie under water. `margin` distinguishes land, shelf, slope and deep floor. `beta` measures stretching. The crust thickness excluding sediment is `crust_m + floor_m`. Arc shares refer to the corresponding crust or sediment component.
+At face size 64 each globe has 24,576 crust cells. Their centres and areas in steradians describe the coarser plate grid. A cell's `ground_m` can differ from the interpolated map height. Continental crust can lie under water. The `margin` field uses the cell’s final height. Land starts at 0 m and shelf extends down to −140 m. A deeper cell adjoining land or shelf is slope. The rest is deep floor. Use `water.png` for the finer shoreline. `beta` measures stretching. The crust thickness excluding sediment is `crust_m + floor_m`. Arc shares refer to the corresponding crust or sediment component.
 
-The 24 melt records describe sources in weight percent. Oceanic floors use the ridge melt at `floor_epoch`, with water reported alongside the dry analysis. For the arc contribution to continental crust the model uses the latest arc melt. A zero `crust_arc_share` means that melt is shown only for comparison. A local rock can contain several sources. See the [chemical atlas](https://github.com/newjordan/world-physics/blob/v0.10.0/docs/CHEMISTRY.md) for sampled regional columns.
+The 24 melt records describe sources in weight percent. Oceanic floors use the ridge melt at `floor_epoch`, with water reported alongside the dry analysis. For the arc contribution to continental crust the model uses the latest arc melt. A zero `crust_arc_share` means that melt is shown only for comparison. A local rock can contain several sources. See the [chemical atlas](https://github.com/newjordan/world-physics/blob/v0.10.1/docs/CHEMISTRY.md) for sampled regional columns.
 
 ## Edit the interior
 
@@ -100,9 +100,9 @@ For physical queries, read `materials.bin` from the uncut planet. Each unsigned 
 
 ## Place a landing
 
-Each `landing/` spans 2,048 m. `surface.glb` and `terrain.glb` share a local origin with axes east, up and south. One unit is one metre. Keep vertex colours on. The 129 × 129 height field samples every 16 m and the filled 64³ grid uses 32 m blocks. Read `tile.json` for actual bounds, height decoding and materials. The included landscapes use the regional surface sampler. See the [voxel guide](https://github.com/newjordan/world-physics/blob/v0.10.0/docs/VOXELS.md) for placement and clipping.
+Each `landing/` spans 2,048 m. `surface.glb` and `terrain.glb` share a local origin with axes east, up and south. One unit is one metre. Keep vertex colours on. The 129 × 129 height field samples every 16 m and the filled 64³ grid uses 32 m blocks. Read `tile.json` for actual bounds, height decoding and materials. The included landscapes use the regional surface sampler. See the [voxel guide](https://github.com/newjordan/world-physics/blob/v0.10.1/docs/VOXELS.md) for placement and clipping.
 
-`region.png` shows the 240 × 176 km map. In `region.json`, read `cells[y × width + x]` using `fields`, starting in the northwest. Look up cover and surface rock in `covers` and `rocks`. Rain is annual in millimetres and temperature is in tenths of a degree Celsius. The region and landing share the same settings seal as the seed's [regional atlas](https://github.com/newjordan/world-physics/tree/v0.10.0).
+`region.png` shows the 240 × 176 km map. In `region.json`, read `cells[y × width + x]` using `fields`, starting in the northwest. Look up cover and surface rock in `covers` and `rocks`. Rain is annual in millimetres and temperature is in tenths of a degree Celsius. The region and landing share the same settings seal as the seed's [regional atlas](https://github.com/newjordan/world-physics/tree/v0.10.1).
 
 Use the saved location's `glb_direction` to position a marker. To compute the direction yourself, take C, E and N from `planet.json` under `realm.glb_centre`, `glb_east` and `glb_north`. For the centre of a regional cell, use the following azimuthal equidistant projection.
 
@@ -114,6 +114,6 @@ angle = d / radius_m
 direction = C × cos(angle) + (E × east + N × north) × sin(angle) / d
 ```
 
-At zero distance use C directly. Only this rectangle has the detailed regional simulation. The globe and region have separate formation and climate models, so even their planetary statistics can differ. The generator blends heights over a 30 km strip outside the rectangle. The landing works best as a separate scene. For model assumptions and scientific limitations see the [simulator notes](https://github.com/newjordan/world-physics/blob/v0.10.0/docs/SIMULATOR.md).
+At zero distance use C directly. Only this rectangle has the detailed regional simulation. The globe and region have separate formation and climate models, so even their planetary statistics can differ. The generator blends heights over a 30 km strip outside the rectangle. The landing works best as a separate scene. For model assumptions and scientific limitations see the [simulator notes](https://github.com/newjordan/world-physics/blob/v0.10.1/docs/SIMULATOR.md).
 
 The kit uses the MIT license. Keep the included copyright and permission notices when sharing assets or substantial portions of the software.

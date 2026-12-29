@@ -478,6 +478,35 @@ fn diagnostic_maps() {
     }
 }
 
+/// A cell and its neighbours can cross the shelf break through support and flexure alone.
+/// Point queries used for rock samples must see the same coasts as the full height field.
+#[test]
+fn columns_follow_the_supported_and_flexed_shelf() {
+    let mut g = Globe::start(5, 16, Facts::of_seed(5));
+    let n = g.owner.len();
+    g.sea_m = 0.0;
+    g.flex_m.clear();
+    g.support_m.clear();
+    // Put the floor well below the break, then raise a shelf at a face corner.
+    g.support_m = g.dries().into_iter().map(|dry| -1000.0 - dry).collect();
+    g.support_m[0] += 950.0;
+    g.flex_m = vec![0.0; n];
+    let neighbour = g.grid.near[0][0] as usize;
+    for (lift, centre, adjacent) in [
+        (0.0, Margin::Shelf, Margin::Slope),
+        (100.0, Margin::Land, Margin::Slope),
+        (-500.0, Margin::Deep, Margin::Deep),
+    ] {
+        g.flex_m[0] = lift;
+        let margins = g.margins_of(&g.heights());
+        assert_eq!(margins[0], centre);
+        assert_eq!(margins[neighbour], adjacent);
+        for (i, expected) in margins.into_iter().enumerate() {
+            assert_eq!(g.column(i).margin, expected, "cell {i}, lift {lift}");
+        }
+    }
+}
+
 /// A run is the same on one thread and on twelve, byte for byte, and its bake reads back to the same globe.
 #[test]
 fn any_thread_count_runs_the_same_globe_and_the_bake_reads_back() {

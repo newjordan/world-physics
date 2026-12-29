@@ -4,7 +4,7 @@ Build a world from a seed. Follow a river to the sea, find the old volcano under
 
 ## Take a planet from orbit to the core
 
-**[Download the three planets](https://github.com/newjordan/world-physics/releases/download/v0.10.0/world-physics-planets.zip)** · **[Open the explorer offline](https://github.com/newjordan/world-physics/releases/download/v0.10.0/planet-explorer.html)** · **[Import and generation guide](docs/PLANETS.md)**
+**[Download the three planets](https://github.com/newjordan/world-physics/releases/download/v0.10.1/world-physics-planets.zip)** · **[Open the explorer offline](https://github.com/newjordan/world-physics/releases/download/v0.10.1/planet-explorer.html)** · **[Import and generation guide](docs/PLANETS.md)**
 
 Drop `22/planet.glb` into a scene, carve into the filled `22/planet.vox` or start on the coast in `22/landing/surface.glb`. Each world comes with a textured globe, a [cutaway](docs/planet-cutaway.png), editable voxels, 16-bit elevation maps, crust chemistry and a landscape at human scale. The kit includes the MIT license.
 

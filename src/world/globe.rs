@@ -3935,32 +3935,31 @@ impl Globe {
 
     /// Each cell's column height in the dry frame, m.
     fn dries(&self) -> Vec<f64> {
-        let d = self.dries_local();
-        if self.flex_m.len() == d.len() {
-            // GLOBE LAND v7 (`Land::margin_flex`): the plate's flexure of its sediment loads
-            return d.iter().zip(&self.flex_m).map(|(a, b)| a + b).collect();
-        }
-        d
+        par_map(self.owner.len(), |c| self.dry_at(c))
     }
 
-    /// Each cell's column height in the dry frame, every column compensated on its own (Airy), m.
-    fn dries_local(&self) -> Vec<f64> {
+    /// The same column for a single site or a whole map. Remapping, support
+    /// and flexure can put adjacent cells on different sides of the shelf break
+    /// even if the cells share an owning parcel.
+    fn dry_at(&self, c: usize) -> f64 {
         let land = &self.land;
-        if self.remap_w.len() == self.owner.len() {
+        let n = self.owner.len();
+        let mut d = if self.remap_w.len() == n {
             // GLOBE LAND v8 (`Land::area_remap`): each cell's own remapped column
-            let sup = self.support_m.len() == self.owner.len();
-            return par_map(self.owner.len(), |c| self.cell_dry(c) + if sup { self.support_m[c] } else { 0.0 });
+            self.cell_dry(c)
+        } else if land.hot_backarc || land.thermal || land.raster_cover || land.arc_root {
+            self.dry_of(&self.parcels[self.owner[c] as usize])
+        } else {
+            self.parcels[self.owner[c] as usize].dry_m_with(self.now, land)
+        };
+        if self.support_m.len() == n {
+            d += self.support_m[c];
         }
-        if land.hot_backarc || land.thermal || land.raster_cover || land.arc_root {
-            if self.support_m.len() == self.owner.len() {
-                return par_map(self.owner.len(), |c| self.dry_of(&self.parcels[self.owner[c] as usize]) + self.support_m[c]);
-            }
-            return par_map(self.owner.len(), |c| self.dry_of(&self.parcels[self.owner[c] as usize]));
+        if self.flex_m.len() == n {
+            // GLOBE LAND v7 (`Land::margin_flex`): the plate's flexure of its sediment loads
+            d += self.flex_m[c];
         }
-        if self.support_m.len() == self.owner.len() {
-            return par_map(self.owner.len(), |c| self.parcels[self.owner[c] as usize].dry_m_with(self.now, land) + self.support_m[c]);
-        }
-        par_map(self.owner.len(), |c| self.parcels[self.owner[c] as usize].dry_m_with(self.now, land))
+        d
     }
 
     /// The sea's level: the water on every column under it is the world's. The columns sorted by height, the water
@@ -4422,7 +4421,7 @@ impl Globe {
 
     /// A cell's `Margin` now.
     pub fn margin(&self, c: usize) -> Margin {
-        self.margin_with(c, |k| self.height_of(self.dry_of(&self.parcels[self.owner[k] as usize])))
+        self.margin_with(c, |k| self.height_of(self.dry_at(k)))
     }
 
     fn margin_with(&self, c: usize, h: impl Fn(usize) -> f64) -> Margin {

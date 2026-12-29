@@ -66,6 +66,7 @@ For the offline gallery, set `CHROMIUM_PATH` to a local Chromium executable or i
 Build the release binary and use the optional dependencies and Chromium setup from the fine terrain checks. The [planet guide](docs/PLANETS.md) explains the global maps, material grid and regional settings. Use a new directory for each pack.
 
 ```sh
+cargo test --release --locked --lib -- world::voxel_planet::tests:: world::globe::tests::columns_follow_the_supported_and_flexed_shelf
 python3 tests/test_planet_pack.py
 python3 tools/planet_pack.py target/planets
 cp tests/planet-import.mjs tests/browser/planet-gallery.cjs target/fine-import/

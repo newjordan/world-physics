@@ -69,6 +69,9 @@ for (const dir of process.argv.slice(2)) {
     assert(
       g.area_sr > 0 && g.crust_m >= 0 && g.sediment_m >= 0 && g.floor_m >= 0,
     );
+    assert.equal(g.margin === "land", g.ground_m >= 0);
+    assert.equal(g.margin === "shelf", g.ground_m < 0 && g.ground_m >= -140);
+    if (g.ground_m < -140) assert(["slope", "deep"].includes(g.margin));
     assert(crust.melts_wt_pct[g.floor_epoch]);
     area += g.area_sr;
   }
