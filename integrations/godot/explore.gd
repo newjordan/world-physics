@@ -1,6 +1,11 @@
 extends Node3D
 ## Demo controls are kept separate from the reusable terrain loader.
 
+signal site_loaded
+
+## Override the initial tile when entering from a planet map.
+var start_directory := "res://tiles/bluewater_cove"
+
 @onready var terrain: WorldTerrain = $Terrain
 @onready var camera: Camera3D = $Camera
 @onready var walker: CharacterBody3D = $Walker
@@ -32,7 +37,7 @@ func _ready() -> void:
 	if directories.is_empty():
 		hud.show_message("Add a generated landscape to the tiles folder and reimport the project.\nThe starter guide includes a one-command example. The release ZIP includes four landscapes.")
 		return
-	var first := directories.find("res://tiles/bluewater_cove")
+	var first := directories.find(start_directory)
 	open_site(maxi(first, 0))
 
 
@@ -47,6 +52,7 @@ func open_site(index: int, voxel := false) -> void:
 	probe_dirty = true
 	pending_click = Vector2.INF
 	reset_view()
+	site_loaded.emit()
 
 
 func reset_view() -> void:
@@ -121,6 +127,7 @@ func command(id: String) -> void:
 				return
 			probe_dirty = true
 			_set_mode("orbit")
+			site_loaded.emit()
 		"water":
 			terrain.water_visible = not terrain.water_visible
 			_status()

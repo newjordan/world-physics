@@ -13,6 +13,8 @@ const CORE := Rect2(46, 738, 355, 14)
 const LEFT := Rect2(24, 642, 399, 134)
 const RIGHT := Rect2(824, 669, 432, 107)
 const LABELS := {
+	"planet": ["World", "Return to the world map (G)"],
+	"scenery": ["Scenery", "Show trees and rocks (T)"],
 	"prev": ["‹", "Previous landscape"],
 	"next": ["›", "Next landscape"],
 	"smooth": ["Smooth", "Use the smooth surface (V)"],
@@ -50,6 +52,17 @@ func _ready() -> void:
 	_button("water", Rect2(1157, 32, 91, 40))
 	for i in 3:
 		_button(["orbit", "fly", "walk"][i], Rect2(838 + i * 137, 681, 132, 37))
+
+
+func enable_world() -> void:
+	_button("planet", Rect2(454, 32, 92, 40))
+	_button("scenery", Rect2(801, 32, 112, 40))
+
+
+func update_scenery(count: int, enabled: bool) -> void:
+	buttons.scenery.disabled = count == 0
+	buttons.scenery.tooltip_text = "Show trees and rocks (T) · %d instances" % count
+	_select("scenery", count > 0 and enabled)
 
 
 func _box(color: Color, radius := 7) -> StyleBoxFlat:

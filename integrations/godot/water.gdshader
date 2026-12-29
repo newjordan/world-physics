@@ -5,6 +5,7 @@ render_mode unshaded;
 // depth texture, screen-space reflections or external noise assets.
 uniform float speed : hint_range(0.0, 2.0) = 0.74;
 uniform float ripples : hint_range(0.0, 1.0) = 0.36;
+uniform vec3 illumination = vec3(1.0);
 varying vec2 metres;
 
 void vertex() {
@@ -27,5 +28,6 @@ void fragment() {
 	vec3 paint = mix(blue, sky, fresnel * 0.39);
 	paint *= 0.87 + ripples * (swell * 0.065 + crest * 0.24);
 	paint += ripples * pow(max(0.0, crest), 8.0) * 0.23;
+	paint *= illumination;
 	ALBEDO = OUTPUT_IS_SRGB ? pow(paint, vec3(1.0 / 2.2)) : paint;
 }

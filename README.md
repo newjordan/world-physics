@@ -2,6 +2,27 @@
 
 Build a world from a seed. Follow a river to the sea, find the old volcano underneath a forest or sink a shaft through two kilometres of rock. The landscape grows out of the history of its star, plates, water, ice and living ground.
 
+## Start with World 22
+
+Take a forest, a mountain ridge or a whole planet into your own project. The kit includes five landscapes with smooth and stepped meshes, editable voxel terrain, 12 individual plants and rock formations, a textured globe and its cutaway. All come with the MIT license.
+
+| Download | First step |
+|---|---|
+| **[Models and scenes](https://github.com/newjordan/world-physics/releases/download/v0.11.0/world-22-models.zip)** | Import `scenes/amber_wood/smooth.glb` with vertex colours enabled. The 549 plants and stones are already placed. |
+| **[Blender library](https://github.com/newjordan/world-physics/releases/download/v0.11.0/world-22-blender.zip)** | Open `world.blend` or [add the folder to the Asset Browser](docs/BLENDER.md) to use 24 collections with rendered previews. |
+| **[Full project and source assets](https://github.com/newjordan/world-physics/releases/download/v0.11.0/world-22.zip)** | Use the raw grids and 16-bit maps in your tools or import `project.godot` in Godot 4.5.1 and press **F5**. |
+| **[Godot demo](https://github.com/newjordan/world-physics/releases/download/v0.11.0/world-22.pck)** | Run `godot --main-pack world-22.pck`. Pick a map pin and press **Enter**. |
+
+[![World 22 collections in Blender with a full planet, a cutaway, five pairs of landscape meshes and twelve plants and rocks](docs/world-library.png)](docs/BLENDER.md)
+
+### Explore the world in Godot
+
+[![World 22 in Godot with the five landing sites on its regional map](docs/world-atlas.png)](integrations/godot/WORLD.md)
+
+Press **F** to fly, **V** to [switch to voxels](docs/world-voxels.png) and **P** to watch the shadows move through a [54-hour day](docs/world-light.png). The planet and the five local scenes use separate scales. **G** returns to the globe.
+
+[Import the assets, reuse the Godot nodes or generate your own kit](integrations/godot/WORLD.md)
+
 ## Take a planet from orbit to the core
 
 **[Download the three planets](https://github.com/newjordan/world-physics/releases/download/v0.10.1/world-physics-planets.zip)** · **[Open the explorer offline](https://github.com/newjordan/world-physics/releases/download/v0.10.1/planet-explorer.html)** · **[Import and generation guide](docs/PLANETS.md)**

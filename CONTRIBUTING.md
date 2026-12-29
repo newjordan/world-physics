@@ -105,6 +105,33 @@ godot --headless --path target/terrain-example --fixed-fps 60 --script check.gd
 
 Repeat with `target/landscapes` and a new output directory for the original voxel files. The test uses the imported GLBs, actual ground collision, the height rasters and raw blocks. In the rendered example, check a shore, a dry ridge, water toggling, both cameras and a jump. [See the starter guide](integrations/godot/README.md) for controls, exporting and adding new sites. Check a PCK with `godot --headless --main-pack terrain-explorer.pck --fixed-fps 60 --script res://check.gd`. Keep local import caches out of the ZIP.
 
+## World kit
+
+The [world kit guide](integrations/godot/WORLD.md) describes the two archives and Godot controls. Start with a cached planet or a smaller regional example. Build the release binary first. The optional import checks use the Node dependencies from the fine terrain section.
+
+```sh
+python3 tests/test_world_pack.py
+python3 tools/world_pack.py target/kit --seed 41 --face 32 --site Mesa 138 130 25 64 --models
+cp tests/{planet,props,surface,voxel}-import.mjs target/fine-import/
+node target/fine-import/planet-import.mjs target/kit/planet
+node target/fine-import/props-import.mjs target/kit
+node target/fine-import/voxel-import.mjs target/kit/tiles/*/
+node target/fine-import/surface-import.mjs target/kit/tiles/*/
+```
+
+For the release build use `python3 tools/world_pack.py target/world-22 --fine --cache target/erosion --models`. Unpack the project ZIP in an empty directory before importing in Godot. Run the guide’s terrain and world checks on the imported project and exported PCK. For example, `godot --main-pack world-22.pck --disable-render-loop --fixed-fps 60 --script res://check_world.gd` compares every uploaded instance transform using a graphics driver. The headless check tests the CPU transforms, batch counts and terrain contacts. Check morning and afternoon shadows, map pins, a landing in each view, and the return to the map from flight. Keep import metadata and generated caches out of the archives.
+
+## Blender library
+
+Use [the Blender guide](docs/BLENDER.md) to build a library from either unpacked world kit. Check the result in a new background process. With Blender 5.3.1's Python module installed, try
+
+```sh
+python tools/blender_library.py target/kit target/library
+python tests/check_blender.py target/library
+```
+
+The check opens the saved file, verifies catalog membership, packed textures, custom thumbnails, geometry, paired placements and the license, then appends a collection into an empty scene. Compare `guide.png` to the individual assets. For the five-site release expect 24 assets and one additional guide scene. Keep the GLBs and the Blender library in release archives.
+
 ## Research tests
 
 The broader Rust suite contains long research experiments. See [the validation record](docs/SIMULATOR.md) before interpreting a failure. Retain numerical thresholds and report changes to outcomes. Some ignored experiments create large files.

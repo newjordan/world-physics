@@ -38,7 +38,7 @@ def tile_name(folder, info):
     return re.sub(r"[^\w]+", "_", label).strip("_").lower() or "terrain"
 
 
-def sources(source):
+def project_files():
     # The starter needs no local import caches or editor state. Copy only
     # the distributable project sources and the assets the loader reads.
     files = {name: STARTER / name for name in PROJECT}
@@ -46,6 +46,11 @@ def sources(source):
         if name.endswith((".gd", ".gdshader")):
             files[name + ".uid"] = STARTER / (name + ".uid")
     files["LICENSE"] = ROOT / "LICENSE"
+    return files
+
+
+def sources(source):
+    files = project_files()
     folders = (
         [source]
         if (source / "tile.json").is_file()

@@ -11,7 +11,12 @@ import { PNG } from "pngjs";
 const root = process.argv[2];
 if (!root) throw Error("Supply a prop kit directory");
 const read = (file) => fs.readFileSync(path.join(root, file));
-const kit = JSON.parse(read("models.json"));
+// The world kit keeps the same model library under props/. Its Godot
+// scenes use batched placements, so only the standalone GLBs are combined.
+const world = fs.existsSync(path.join(root, "planet", "planet.json"));
+const prefix = world ? "props/" : "";
+const kit = JSON.parse(read(prefix + "models.json"));
+const planet = world ? JSON.parse(read("planet/planet.json")) : null;
 assert.equal(kit.format, "world-physics-props-1");
 assert.equal(kit.models.length, 12);
 const models = new Map();
@@ -32,7 +37,7 @@ async function load(name) {
 for (const m of kit.models) {
   const n = m.side,
     pitch = m.step_m,
-    file = "models/" + m.id;
+    file = prefix + "models/" + m.id;
   const { chunks } = new VOXLoader().parse(
     Uint8Array.from(read(file + ".vox")).buffer,
   );
@@ -129,11 +134,16 @@ const scenes = path.join(root, "scenes");
 const used = new Set();
 let total = 0;
 for (const slug of fs.existsSync(scenes) ? fs.readdirSync(scenes) : []) {
+  if (slug === ".gdignore") continue;
   const tile = "tiles/" + slug + "/",
     site = "scenes/" + slug + "/";
   const info = JSON.parse(read(tile + "tile.json")),
     s = info.surface;
-  const manifest = JSON.parse(read(site + "placements.json")),
+  if (world) {
+    assert.equal(info.seal, planet.realm.seal);
+    assert.equal(info.seed, planet.seed);
+  }
+  const manifest = JSON.parse(read((world ? tile : site) + "placements.json")),
     ps = manifest.instances;
   assert.equal(manifest.format, "world-physics-habitat-1");
   assert.equal(manifest.prop_seed, kit.seed);
@@ -190,10 +200,20 @@ for (const slug of fs.existsSync(scenes) ? fs.readdirSync(scenes) : []) {
     ["habitat.glb", "smooth.glb", "smooth_y"],
     ["habitat-voxels.glb", "voxels.glb", "voxel_y"],
   ]) {
-    const layer = await load(site + overlay),
-      merged = await load(site + joined);
+    const merged = await load(site + joined);
+    const habitat = merged.getObjectByName("Habitat");
+    if (world && !ps.length) {
+      assert.equal(habitat, undefined);
+      assert(
+        read(site + joined).equals(
+          read(tile + (height === "smooth_y" ? "surface.glb" : "terrain.glb")),
+        ),
+      );
+      continue;
+    }
     assert(merged.children.length >= 2);
-    for (const group of [layer, merged.getObjectByName("Habitat")]) {
+    const groups = world ? [habitat] : [await load(site + overlay), habitat];
+    for (const group of groups) {
       assert.equal(group.children.length, ps.length);
       const seen = new Map();
       for (const [i, obj] of group.children.entries()) {
