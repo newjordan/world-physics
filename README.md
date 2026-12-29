@@ -1,108 +1,52 @@
-# World Physics
+[![World Physics — A planet you can take apart. A cutaway of World 22 above the maples and firs of Amber Wood.](docs/world-22.jpg)](https://newjordan.github.io/world-physics/)
 
-Build a world from a seed. Follow a river to the sea, find the old volcano underneath a forest or sink a shaft through two kilometres of rock. The landscape grows out of the history of its star, plates, water, ice and living ground.
+<p align="center">
+  <strong><a href="https://newjordan.github.io/world-physics/">Explore in 3D</a> &nbsp; · &nbsp; <a href="#download-world-22">Download World 22</a> &nbsp; · &nbsp; <a href="#make-your-own-world">Make your own world</a></strong>
+</p>
 
-## Start with World 22
+**World Physics is a free, open-source planet generator and 3D asset library.** Take a single maple, a whole forest or the planet beneath it into your game, animation or illustration.
 
-Take a forest, a mountain ridge or a whole planet into your own project. The kit includes five landscapes with smooth and stepped meshes, editable voxel terrain, 12 individual plants and rock formations, a textured globe and its cutaway. All come with the MIT license.
+[Spin World 22 in your browser](https://newjordan.github.io/world-physics/), switch to **Cutaway** to see its core, then pick a landscape and compare smooth ground with voxel blocks. No account or installation needed.
+
+**Try one scene first.** [Download Amber Wood (1 MiB)](https://newjordan.github.io/world-physics/amber_wood.zip), then unzip it. In Blender, choose **File → Import → glTF 2.0** and select `smooth.glb`. All 549 plants and stones are in place. Import `voxels.glb` for the block version, or reshape the ground in `terrain.vox`.
+
+## Download World 22
+
+Each kit includes the globe, its cutaway, five landscapes in both styles and twelve individual plants and rock formations. Choose the one that fits your project.
 
 | Download | First step |
 |---|---|
-| **[Models and scenes](https://github.com/newjordan/world-physics/releases/download/v0.11.0/world-22-models.zip)** | Import `scenes/amber_wood/smooth.glb` with vertex colours enabled. The 549 plants and stones are already placed. |
-| **[Blender library](https://github.com/newjordan/world-physics/releases/download/v0.11.0/world-22-blender.zip)** | Open `world.blend` or [add the folder to the Asset Browser](docs/BLENDER.md) to use 24 collections with rendered previews. |
-| **[Full project and source assets](https://github.com/newjordan/world-physics/releases/download/v0.11.0/world-22.zip)** | Use the raw grids and 16-bit maps in your tools or import `project.godot` in Godot 4.5.1 and press **F5**. |
-| **[Godot demo](https://github.com/newjordan/world-physics/releases/download/v0.11.0/world-22.pck)** | Run `godot --main-pack world-22.pck`. Pick a map pin and press **Enter**. |
+| [GLB + VOX · 12 MiB](https://github.com/newjordan/world-physics/releases/download/v0.11.0/world-22-models.zip) | Use 24 ready-made models and 19 editable voxel files in your own tools. [Import guide](integrations/godot/WORLD.md#take-a-single-asset) |
+| [Blender library · 21 MiB](https://github.com/newjordan/world-physics/releases/download/v0.11.0/world-22-blender.zip) | Open `world.blend` and press **F12**, or [add the library to your Asset Browser](docs/BLENDER.md). |
+| [Godot project · 22 MiB](https://github.com/newjordan/world-physics/releases/download/v0.11.0/world-22.zip) | Import `project.godot` in Godot 4.5.1 and press **F5**. [Controls and setup](integrations/godot/WORLD.md#run-the-full-project-in-godot) |
 
-[![World 22 collections in Blender with a full planet, a cutaway, five pairs of landscape meshes and twelve plants and rocks](docs/world-library.png)](docs/BLENDER.md)
+Free for personal and commercial projects under the [MIT license](LICENSE). Keep the license and both copyright notices with redistributed assets.
 
-### Explore the world in Godot
+[![The Blender collection showing all five landscapes side by side in smooth and stepped forms, the planet, its cutaway and twelve individual models.](docs/world-library.png)](https://newjordan.github.io/world-physics/#landscapes)
 
-[![World 22 in Godot with the five landing sites on its regional map](docs/world-atlas.png)](integrations/godot/WORLD.md)
+Prefer a smaller download? Pick a place to preview it and get just that scene.
 
-Press **F** to fly, **V** to [switch to voxels](docs/world-voxels.png) and **P** to watch the shadows move through a [54-hour day](docs/world-light.png). The planet and the five local scenes use separate scales. **G** returns to the globe.
+[Amber Wood](https://newjordan.github.io/world-physics/#amber_wood) · [Bluewater Cove](https://newjordan.github.io/world-physics/#bluewater_cove) · [High Divide](https://newjordan.github.io/world-physics/#high_divide) · [Snowline](https://newjordan.github.io/world-physics/#snowline) · [Sunlit Bay](https://newjordan.github.io/world-physics/#sunlit_bay)
 
-[Import the assets, reuse the Godot nodes or generate your own kit](integrations/godot/WORLD.md)
+## Watch a 54-hour day
 
-## Take a planet from orbit to the core
+[![Evening shadows stretch across the forest at Amber Wood in the playable Godot project.](docs/world-light.png)](integrations/godot/WORLD.md)
 
-**[Download the three planets](https://github.com/newjordan/world-physics/releases/download/v0.10.1/world-physics-planets.zip)** · **[Open the explorer offline](https://github.com/newjordan/world-physics/releases/download/v0.10.1/planet-explorer.html)** · **[Import and generation guide](docs/PLANETS.md)**
+In the Godot project, [pick a landing](docs/world-atlas.png) and press **Enter**. Press **F** to fly, **P** to watch the shadows move and **V** to [switch to voxels](docs/world-voxels.png). **G** returns to the planet. You can also [download the demo pack](https://github.com/newjordan/world-physics/releases/download/v0.11.0/world-22.pck) and run `godot --main-pack world-22.pck` with Godot 4.5.1.
 
-Drop `22/planet.glb` into a scene, carve into the filled `22/planet.vox` or start on the coast in `22/landing/surface.glb`. Each world comes with a textured globe, a [cutaway](docs/planet-cutaway.png), editable voxels, 16-bit elevation maps, crust chemistry and a landscape at human scale. The kit includes the MIT license.
-
-[![The offline planet explorer showing World 22, its coastline, crust and source melt](docs/planet-explorer.png)](docs/PLANETS.md)
-
-Open `index.html` from the ZIP to rotate a world and trace a plate boundary. Click **Choose terrain** to [pick a cell](docs/planet-region.png) in its detailed 240 × 176 km region. Use the included landscape or copy the command to generate another one.
-
-```sh
-cargo run --release --locked -- planet 22 target/my-planet 64
-cargo run --release --locked -- voxels 22 169 27 target/my-coast 32 64 --surface
-```
-
-## Plant a forest or take a single tree
-
-**[Download the voxel kit](https://github.com/newjordan/world-physics/releases/download/v0.9.0/world-physics-props.zip)** · **[Offline field guide](https://github.com/newjordan/world-physics/releases/download/v0.9.0/voxel-field-guide.html)** · **[Import and generation guide](docs/PROPS.md)**
-
-Import `scenes/forest/smooth.glb` for a whole forest or take `models/maple.vox` into your voxel editor. The kit has 12 seeded plants and rock formations, each with a GLB mesh, an editable VOX and a transparent PNG. Use the offline guide to rotate them and save individual files. [Preview the guide](docs/voxel-field-guide.png).
-
-[![A Three.js view of the generated firs, maples and oaks on the forest tile](docs/forest.png)](docs/PROPS.md)
-
-Explore six habitats from a tropical shore to a cold hillside. Each comes with smooth and stepped scenes, separate terrain and scenery, and a list of transforms for instancing. The scenery uses the world's climate and exposed ground to place stylised models. Generate your own kit or add a layer to a tile you already have.
-
-```sh
-cargo run --release --locked -- props 22 target/my-kit
-cargo run --release --locked -- voxels 22 133 113 target/my-forest 8 64 --surface
-cargo run --release --locked -- habitat target/my-forest target/my-plants 22
-```
-
-## Walk on the terrain in Godot
-
-**[Download the editable Godot project](https://github.com/newjordan/world-physics/releases/download/v0.8.0/world-physics-godot.zip)** · **[Starter guide](integrations/godot/README.md)** · **[Run the PCK with Godot](https://github.com/newjordan/world-physics/releases/download/v0.8.0/terrain-explorer.pck)**
-
-Unzip, open `project.godot` in Godot 4.5.1 and press **F5** after import. Fly over four landscapes or walk along the shore. Click anywhere on the terrain and hover over the core to inspect rock and water below that spot. The reusable [WorldTerrain script](integrations/godot/world_terrain.gd) loads the models, builds ground collision and answers height and material queries.
-
-[![Bluewater Cove running in Godot with a terrain sample and its material column](docs/godot-terrain.png)](integrations/godot/README.md)
-
-## Take a landscape into your project
-
-**[Four fine terrain samples](https://github.com/newjordan/world-physics/releases/download/v0.7.0/world-physics-fine-terrain.zip)** · **[Offline 3D gallery](https://github.com/newjordan/world-physics/releases/download/v0.7.0/fine-terrain.html)** · **[Import guide](docs/SURFACES.md)**
-
-Open Bluewater Cove, hide the lake and switch between smooth terrain and voxels. Each landscape includes both GLB meshes, editable VOX, 16-bit height maps in PNG and R16, ground colour, a water mask and the underlying grid of rock, water and air. Download the ZIP and open `index.html` to explore offline. The assets include the MIT license.
-
-[Preview the offline gallery](docs/fine-terrain.png)
-
-The generator can model erosion on a 16 m grid. This command recreates Bluewater Cove from World 22. The first run can take minutes. Replace `--fine --cache target/erosion` with `--surface` for a quick version using the regional heights.
-
-```sh
-cargo run --release --locked -- voxels 22 51 171 tile-cove 12 --fine --cache target/erosion
-```
-
-For more places, [download eight regional voxel landscapes](https://github.com/newjordan/world-physics/releases/download/v0.6.0/world-physics-voxels.zip) or [browse the original gallery](https://github.com/newjordan/world-physics/releases/download/v0.6.0/voxel-gallery.html). The [voxel guide](docs/VOXELS.md) covers custom crops, material IDs and working with the raw blocks in Python.
+The five locations are separate scenes within one detailed 240 × 176 km region. The globe exaggerates relief. The ground has collision. Water and scenery are decorative.
 
 ## Explore the regional atlases
 
-**[Explore World 22](https://github.com/newjordan/world-physics/releases/download/v0.5.0/world-22.html)** · **[Explore World 41](https://github.com/newjordan/world-physics/releases/download/v0.5.0/world-41.html)** · **[Explore underground chemistry](#chemistry)**
+- [Follow a river](https://newjordan.github.io/world-physics/world-22.html) from its headwaters to the coast. Compare the rain falling in two valleys or name a place on the map.
+- [Look underground](https://newjordan.github.io/world-physics/chemistry-22-24.html) to map 14 elements. Choose copper and **Peak in all beds** to find a thin layer 136 metres below the surface.
+- [Visit two more planets](docs/PLANETS.md) or [browse the field guide](docs/EXPLORE.md) for six habitats, more terrain, offline maps and step-by-step projects.
 
-Download either regional atlas and open it in a browser. Everything runs offline. Switch between terrain, land cover, rainfall, surface rock, history and rivers. Click a cell or choose a landmark, then give it a name. Save your places to a file and load them again when you reopen the same world.
-
-[![World 22 showing an ice-cut valley with terrain, drainage, annual rain and rock by depth](docs/field-atlas.png)](https://github.com/newjordan/world-physics/releases/download/v0.5.0/world-22.html)
-
-## Which river carries more water?
-
-Open **World 22** and choose **Rivers**. Under **River outlets**, pick the first entry in **Largest catchments**. The river reaches the coast at **182, 84**. The gold area covers 3,652 km² and the river carries an average of 25.92 m³/s.
-
-Now pick the first entry in **Highest outflows**. The river at **60, 136** carries 54.79 m³/s from just 1,391 km². Its catchment gets more rain per square kilometre and a larger share reaches the coast. Follow **Headwaters** and **Step downstream** to see where the two rivers gather their water. Switch to **Land cover** at any stop to see what grows there.
-
-Use **Save catchment** to take the upstream cells, drainage path and annual water balance into your own project. [See the river map and file format](docs/SIMULATOR.md#rivers-and-catchments).
-
-## When did this place rise above the sea?
-
-Open **World 41**, choose **History** and leave the map on the first landmark, mesa country at **138, 130**. At epoch 3 the ground lay 279 metres below sea level. Step from epoch 13 to 14 to see it rise from 5 metres below to 66 metres above. Today it stands 138 metres above sea level.
-
-Select any other cell to trace its elevation through 24 geological epochs, three glacial stages and the present. The graph follows a fixed map location. The five present-day layers let you return to the same place to inspect its climate, surface rock and drainage.
+The globe, detailed region and chemistry survey use different scales and physical approximations. The [simulator notes](docs/SIMULATOR.md) explain their relationship, data sources and known validation gaps.
 
 ## Make your own world
 
-Use Rust 1.95 or newer and an unused output directory.
+With Rust 1.95 or newer, start with a regional atlas. Change `22` and the output folder to try a different seed.
 
 ```sh
 git clone https://github.com/newjordan/world-physics.git
@@ -110,56 +54,16 @@ cd world-physics
 cargo run --release --locked -- build 22 world-22
 ```
 
-Open `world-22/atlas.html`. Try a different number to change the sky, continent, water and ecology. A realm covers 240 × 176 kilometres, with one square kilometre per cell.
-
-| File | What you can do with it |
-|---|---|
-| `atlas.html` | Explore, export catchments and name places. This single file is shareable. |
-| `atlas.png` | Print six maps and two geological sections. [See the World 22 sheet](docs/geology-22.png). |
-| `world.json` | Import land, climate, soils, waterways, rocks and landmarks into your own tools. |
-| `history.json` | Read 28 elevation grids and their sea levels in order. |
-| `world.bin` | Reopen the locked settings and their world seal in Rust. |
-
-## Start with a place
-
-In World 22, the ice-cut valley at **54, 171** lies 780 m above sea level in the Crystal Massif. It gets 3,465 mm of rain a year. There is breccia at the surface and marble two kilometres below. Trace its history or inspect the 256 local plots that make up its cell.
+Open `world-22/atlas.html` in your browser. For a playable project and a portable model pack, add Python 3.10 or newer and run the following from the same directory. The first simulation can take several minutes.
 
 ```sh
-cargo run --release --locked -- site 22 54 171
-cargo run --release --locked -- nest 22 54 171
+python3 tools/world_pack.py target/mesa --seed 41 --face 32 --site Mesa 138 130 25 64 --models
 ```
 
-Coordinates start at the northwest corner. Use `survey 10` to compare seeds 1 through 10, `wonders 10` to look for natural landmarks or `film 22 frames-22` to see the stages of formation as PNGs. The history includes 24 tectonic epochs and three late glacial stages.
+[Choose your own sites](integrations/godot/WORLD.md#generate-a-new-kit) · [Build a Blender library](docs/BLENDER.md#build-another-library) · [Read raw voxel data](docs/VOXELS.md) · [Contribute](CONTRIBUTING.md)
 
-## Pull back to the globe
+---
 
-[![Relief of the planet around the region in World 22](docs/globe-22.png)](docs/globe-22.png)
+[Release notes and checksums](https://github.com/newjordan/world-physics/releases/tag/v0.11.0) · [Report an issue](https://github.com/newjordan/world-physics/issues) · [License](LICENSE)
 
-The square at the centre marks the detailed region on a larger simulated globe. Render a view from above it or a cut through its interior. The globe simulation can take several minutes on its first run. These renders use a 32-cell face. Use 64 to match the planet kit's tectonic history and region location.
-
-```sh
-cargo run --release --locked --example planet_view -- globe 22 32 720 globe.png
-cargo run --release --locked --example planet_view -- slice 22 32 240 20 100 0 section.png
-```
-
-## Chemistry
-
-**[Open the chemical atlas of World 22](https://github.com/newjordan/world-physics/releases/download/v0.5.0/chemistry-22-24.html)** · [How to read a core](docs/CHEMISTRY.md)
-
-Download the file and choose **Peak in all beds** for copper. A layer just 1.21 m thick sits 136.47 m below the surface at **180, 12 km**. It contains 508.9427 ppm copper. Choose **Surface** to compare it with the rock above.
-
-Map 14 elements, mineral fractions and glass at any sampled depth. Select a bed to see the planet’s temperature and atmospheric CO₂ at the end of the epoch when it was laid. Move along a section, save a core or export every bed to a spreadsheet with **Export CSV**. To simulate the chemistry over 24 epochs yourself, use a new output directory.
-
-```sh
-cargo run --release --locked -- chemistry 22 24 chemistry-22
-```
-
-Open `chemistry-22/chemistry.html`. The command also writes `cores.json`, `realm.json` and `surface.png`. It can take many minutes.
-
-The detailed terrain, planetary globe and chemical columns operate at different resolutions and use different physical approximations. See [simulator notes](docs/SIMULATOR.md) for their relationship and the known scientific validation gaps.
-
-## Related work
-
-[Planet Evals](https://github.com/newjordan/planet-evals) is an independent project that can run model expeditions on exported chemical worlds. The original combined [v0.1.0](https://github.com/newjordan/world-physics/releases/tag/v0.1.0) remains available.
-
-[Data and source notes](docs/SIMULATOR.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+Looking for the model experiments? [Planet Evals](https://github.com/newjordan/planet-evals) is a separate project. The [original combined release](https://github.com/newjordan/world-physics/releases/tag/v0.1.0) remains available.
