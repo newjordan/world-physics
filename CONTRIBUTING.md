@@ -127,10 +127,10 @@ Use [the Blender guide](docs/BLENDER.md) to build a library from either unpacked
 
 ```sh
 python tools/blender_library.py target/kit target/library
-python tests/check_blender.py target/library
+python tests/check_blender.py target/library target/kit
 ```
 
-The check opens the saved file, verifies catalog membership, packed textures, custom thumbnails, geometry, paired placements and the license, then appends a collection into an empty scene. Compare `guide.png` to the individual assets. For the five-site release expect 24 assets and one additional guide scene. Keep the GLBs and the Blender library in release archives.
+The check opens the saved file, verifies catalog membership, packed textures, custom thumbnails, geometry, paired placements and the license, then appends a collection into an empty scene. Include the optional second path to compare every Blender instance with its matching `placements.json` record, including north, height, heading, scale and mesh sharing. Omit it for a standalone library check. Compare `guide.png` to the individual assets. For the five-site release expect 24 assets and one additional guide scene. Keep the GLBs and the Blender library in release archives.
 
 ## Research tests
 

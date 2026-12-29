@@ -1,14 +1,63 @@
 """Check a standalone World Physics library in Blender background mode."""
 
+import json
+import math
 import sys
 from collections import Counter
 from pathlib import Path
 from uuid import UUID
 
 import bpy
+from mathutils import Vector
 
 
-def check(folder):
+def check_placements(assets, kit):
+    """Verify the imported Z-up scene against the generator's Y-up transforms."""
+    catalog = json.loads((kit / "catalog.json").read_bytes())
+    sources = {a["source_glb"]: a for a in assets.values()}
+    models = json.loads((kit / catalog["props"]).read_bytes())["models"]
+    paths = {catalog["planet"], catalog["cutaway"]}
+    paths.update(f"props/models/{m['id']}.glb" for m in models)
+    paths.update(site[k] for site in catalog["sites"] for k in ("smooth", "stepped"))
+    assert paths == set(sources)
+    assert all(a["world_seed"] == str(catalog["seed"]) for a in assets.values())
+    count = 0
+    for site in catalog["sites"]:
+        rows = json.loads((kit / site["placements"]).read_bytes())["instances"]
+        assert len(rows) == site["instance_count"]
+        for view, height in [("smooth", "smooth_y"), ("stepped", "voxel_y")]:
+            asset = sources[site[view]]
+            assert list(asset["cell"]) == site["cell"]
+            bpy.context.window.scene = bpy.data.scenes[asset.name]
+            bpy.context.view_layer.update()
+            expected = {f"{p['model']}_{i}": p for i, p in enumerate(rows)}
+            shared = {}
+            for obj in asset.all_objects:
+                if not obj.parent:
+                    continue
+                # Identical names in different scenes get .001, .002, etc.
+                p = expected.pop(obj.name.partition(".")[0])
+                assert shared.setdefault(p["model"], obj.data) == obj.data
+                pos, rot, scale = obj.matrix_world.decompose()
+                target = Vector((p["x"], -p["z"], p[height]))
+                angle = p["yaw_radians"]
+                east = Vector((math.cos(angle), math.sin(angle), 0))
+                up = Vector((0, 0, 1))
+                assert (pos - target).length < 0.001, (
+                    asset.name,
+                    obj.name,
+                    pos,
+                    target,
+                )
+                assert (rot @ Vector((1, 0, 0)) - east).length < 1e-5, obj.name
+                assert (rot @ up - up).length < 1e-5, obj.name
+                assert all(abs(s - p["scale"]) < 1e-5 for s in scale), obj.name
+                count += 1
+            assert not expected, asset.name
+    print(f"Verified {count} Blender transforms against the world kit.")
+
+
+def check(folder, kit=None):
     path = str(folder / "world.blend")
     if not bpy.app.background or bpy.data.filepath or bpy.data.is_dirty:
         raise ValueError("Run in a fresh background process")
@@ -70,6 +119,9 @@ def check(folder):
     assert groups["Orbit"] == 2 and groups["Props"] == 12
     assert sites and all(site["Smooth"] == site["Stepped"] for site in sites.values())
 
+    if kit is not None:
+        check_placements(assets, kit)
+
     # Ask Blender's library reader for assets, then append one into a blank scene.
     sample = next(iter(sites)) + " · Smooth"
     total = len(assets)
@@ -94,6 +146,8 @@ def check(folder):
 
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:]
-    if len(args) != 1:
-        raise SystemExit("Supply the extracted Blender library folder")
-    check(Path(args[0]).resolve())
+    if len(args) not in (1, 2):
+        raise SystemExit(
+            "Supply a Blender library folder and optionally its source kit"
+        )
+    check(*(Path(arg).resolve() for arg in args))
