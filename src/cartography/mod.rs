@@ -1,5 +1,6 @@
 //! Exports share the selected geological roll and a single set of locked settings.
 mod atlas;
+pub(super) mod asset;
 pub(super) mod chemistry;
 mod history;
 

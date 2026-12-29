@@ -6,6 +6,7 @@ use world_physics::world::geology::inside;
 const HELP: &str = "World Physics · generate and explore a world
 
   world-physics build SEED NEW_DIRECTORY    Offline atlas, map, data and saved world
+  world-physics voxels SEED X Y NEW_DIRECTORY [METRES [SIDE [BOTTOM_M]]]   Export VOX, GLB and raw blocks
   world-physics chemistry SEED KM NEW_DIRECTORY    Chemical atlas and rock cores (4..48 km spacing)
   world-physics cores CORES.json NEW.html  Reopen chemical cores without a simulation
   world-physics site SEED X Y              Geological history at a map cell
@@ -26,6 +27,9 @@ fn run(args: &[String]) -> Result<(), String> {
     if matches!(cmd, "-h" | "--help" | "help") {
         println!("{HELP}");
         return Ok(());
+    }
+    if cmd == "voxels" {
+        return cartography::asset::run(args).map_err(|e| e.to_string());
     }
     if cmd == "cores" && args.len() == 3 {
         let bytes = std::fs::read(&args[1]).map_err(|e| e.to_string())?;

@@ -2,6 +2,22 @@
 
 Build a world from a seed. Follow a river to the sea, find the old volcano underneath a forest or sink a shaft through two kilometres of rock. The landscape grows out of the history of its star, plates, water, ice and living ground.
 
+## Take a landscape into your project
+
+**[Download eight voxel landscapes](https://github.com/newjordan/world-physics/releases/download/v0.6.0/world-physics-voxels.zip)** · **[Browse the 3D gallery offline](https://github.com/newjordan/world-physics/releases/download/v0.6.0/voxel-gallery.html)**
+
+Open the gallery in a browser. Orbit a mountain, hide the water to inspect the seabed or save a single model. Each landscape includes an editable VOX, a GLB mesh with named materials, a transparent PNG and the underlying 128³ grid of rock, water and air. The ZIP includes the MIT license and a guide to the data.
+
+[![Emerald Inlet, a forested rise above a shallow sea, open in the 3D landscape gallery](docs/voxel-gallery.png)](https://github.com/newjordan/world-physics/releases/download/v0.6.0/voxel-gallery.html)
+
+Use the generator to cut your own tile from any regional atlas. This command recreates Emerald Inlet from World 22. [See the voxel guide](docs/VOXELS.md) for scale, coordinates and a Python example.
+
+```sh
+cargo run --release --locked -- voxels 22 88 32 my-inlet 40
+```
+
+## Explore the regional atlases
+
 **[Explore World 22](https://github.com/newjordan/world-physics/releases/download/v0.5.0/world-22.html)** · **[Explore World 41](https://github.com/newjordan/world-physics/releases/download/v0.5.0/world-41.html)** · **[Explore underground chemistry](#chemistry)**
 
 Download either regional atlas and open it in a browser. Everything runs offline. Switch between terrain, land cover, rainfall, surface rock, history and rivers. Click a cell or choose a landmark, then give it a name. Save your places to a file and load them again when you reopen the same world.

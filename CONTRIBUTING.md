@@ -23,6 +23,28 @@ The **Rivers** layer uses the locked drainage graph and climate. With Node insta
 
 For [chemical atlas](docs/CHEMISTRY.md) changes, run `node --test tests/cores.cjs`. With a generated directory, `node tests/cores.cjs chemistry-22/cores.json` compares the bed names, thicknesses, ages, rock types and surface readings with the matching realm file. You can also run `node tests/cores.cjs cores-22-24.json` with both JSON files from the release in the same directory. Rebuild the viewer quickly with `cargo run --release --locked -- cores chemistry-22/cores.json preview.html`. Check both peak buttons, contacts, zero readings and depths below the deepest bed. Download a single core and reopen it with the same command. Keep unsampled rock distinct from a zero concentration.
 
+## Voxel exports
+
+The [voxel guide](docs/VOXELS.md) describes the source materials and display colours. The Rust tests check a full aligned volume against the simulator, face winding and scale, water interfaces and VOX palette indexing. Rebuild the sample pack in a fresh directory with Python 3.10 or newer.
+
+```sh
+cargo build --release --locked
+python3 tools/voxel_pack.py target/landscapes
+```
+
+Open `target/landscapes/index.html` from disk. Exercise drag, keyboard rotation, zoom and reset. Verify the water toggle on Emerald Inlet and the dry tile behaviour on Cloud Ridge. Compare exported files with the sample directories and check that the static previews work without WebGL.
+
+For optional interoperability checks with Node and npm, install two readers in a scratch directory. The test loads both formats, verifies every occupied voxel and compares every unit face of the imported meshes with the VOX volumes. It also checks triangle winding, scale, palette colours and the Khronos validator report.
+
+```sh
+mkdir -p target/voxel-import
+cp tests/voxel-import.mjs target/voxel-import/
+npm install --prefix target/voxel-import --no-save --ignore-scripts three@0.188.0 gltf-validator@2.0.0-dev.3.10
+node target/voxel-import/voxel-import.mjs target/landscapes/*/
+```
+
+## Research tests
+
 The broader Rust suite contains long research experiments. See [the validation record](docs/SIMULATOR.md) before interpreting a failure. Retain numerical thresholds and report changes to outcomes. Some ignored experiments create large files.
 
 Keep generated working directories out of commits. Small reviewed examples belong under `docs/`. Work on model clients, missions and scores in [Planet Evals](https://github.com/newjordan/planet-evals).
