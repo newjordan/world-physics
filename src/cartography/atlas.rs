@@ -2930,11 +2930,12 @@ pub(super) fn run(args: &[String]) -> Result<(), String> {
         let y: i32 = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(0);
         let i = at(x, y);
         let g = Geology::watched(seed, |t, g| {
-            let sea = g.seas.get(t).copied().unwrap_or(g.sea);
+            let (label, sea) = super::history::stage(t, g);
             println!(
-                "  epoch {t:>2}: height {:>6} (sea {sea:>4}), floor {:>6}, beds {:>5}, top {}",
-                g.height(i),
-                g.floor[i],
+                "  {label} · elevation {:>6} m, sea {:+} m vs today, floor {:>6} m, beds {:>5} m, top {}",
+                g.height(i) - sea,
+                sea - g.seas[EPOCHS - 1],
+                g.floor[i] - sea,
                 g.cover[i],
                 g.top(i).name()
             );

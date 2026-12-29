@@ -26,6 +26,16 @@ fn main() {
 
 The landmark finder uses local relief, ice erosion, stream flow, rock and climate. Gem sites and the fantasy lodes inherited from Delve are listed separately in the viewer. Lode names are fictional world-building elements.
 
+## Elevation history
+
+The [history exporter](../src/cartography/history.rs) observes the simulation for the chosen seed and geological roll. It records 24 tectonic epochs, three glacial stages and the settled world after the final silt deposits and sea-level adjustment. The atlas embeds the same stages as `history.json`, so it works offline.
+
+In `world-physics-history-1`, match the seed and seal with `world.json` before joining files. Use the same row-major cell index in each stage's `elevation_m` array. This value is the signed height of the ground relative to the sea at that stage. Add `sea_relative_to_today_m` to express the same height relative to today's sea. The last elevation grid matches the saved settings exactly.
+
+The first 24 stages use the sea levels applied to erosion, including the lower mean level of the last epoch. The three glacial stages use the shoreline calculation's lowstand, 130 m below today's sea. Dates in ka indicate thousands of years ago. The graph spaces stages evenly for inspection. The time intervals between them differ.
+
+History tracks a fixed position on the grid. A blue cell is below sea level and might be in an enclosed basin. Current vegetation, waterways, soil and rainfall appear only on the present-day layers. The place selector and saved pins identify present-day coordinates.
+
 ## Other scales
 
 The [planet viewer](../examples/planet_view.rs) places the region on the larger globe. Its slice arguments after the seed and grid resolution specify width in kilometres, depth in kilometres, metres per pixel, horizontal offset in kilometres and filename.

@@ -2,11 +2,17 @@
 
 Build a world from a seed. Follow a river to the sea, find the old volcano underneath a forest or sink a shaft through two kilometres of rock. The landscape grows out of the history of its star, plates, water, ice and living ground.
 
-**[Explore World 22](https://github.com/newjordan/world-physics/releases/download/v0.2.0/world-22.html)** · **[Explore World 41](https://github.com/newjordan/world-physics/releases/download/v0.2.0/world-41.html)**
+**[Explore World 22](https://github.com/newjordan/world-physics/releases/download/v0.3.0/world-22.html)** · **[Explore World 41](https://github.com/newjordan/world-physics/releases/download/v0.3.0/world-41.html)**
 
 Download either atlas and open it in a browser. Everything runs offline. Switch between terrain, land cover, rainfall and rock. Click a cell or choose a landmark, then give it a name. Save your places to a file and load them again when you reopen the same world.
 
-[![World 22 showing an ice-cut valley with terrain, drainage, annual rain and rock by depth](docs/field-atlas.png)](https://github.com/newjordan/world-physics/releases/download/v0.2.0/world-22.html)
+[![World 22 showing an ice-cut valley with terrain, drainage, annual rain and rock by depth](docs/field-atlas.png)](https://github.com/newjordan/world-physics/releases/download/v0.3.0/world-22.html)
+
+## When did this place rise above the sea?
+
+Open **World 41**, choose **History** and leave the map on the first landmark, mesa country at **138, 130**. At epoch 3 the ground lay 279 metres below sea level. Step from epoch 13 to 14 to see it rise from 5 metres below to 66 metres above. Today it stands 138 metres above sea level.
+
+Select any other cell to trace its elevation through 24 geological epochs, three glacial stages and the present. The graph follows a fixed map location. The four present-day layers let you return to the same place to inspect its climate, surface rock and drainage.
 
 ## Make your own world
 
@@ -25,6 +31,7 @@ Open `world-22/atlas.html`. Try a different number to change the sky, continent,
 | `atlas.html` | Explore, follow drainage and name places. This single file is shareable. |
 | `atlas.png` | Print six maps and two geological sections. [See the World 22 sheet](docs/geology-22.png). |
 | `world.json` | Import land, climate, soils, waterways, rocks and landmarks into your own tools. |
+| `history.json` | Read 28 elevation grids and their sea levels in order. |
 | `world.bin` | Reopen the locked settings and their world seal in Rust. |
 
 ## Start with a place

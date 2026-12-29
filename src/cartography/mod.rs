@@ -1,5 +1,6 @@
-//! Exports are projections of one locked world. Never simulate a second landscape for the viewer.
+//! Exports share the selected geological roll and a single set of locked settings.
 mod atlas;
+mod history;
 
 use serde_json::json;
 use std::{fs, io::BufWriter, path::Path};
@@ -84,15 +85,19 @@ fn export(g: &Geology, e: &Ecology, s: &Settings) -> String {
 
 pub(super) fn build(seed: u32, out: &Path) -> Result<(), String> {
     fs::create_dir(out).map_err(|e| format!("{}: {e}", out.display()))?;
-    let g = Geology::make(seed);
+    let (g, stages) = history::simulate(seed);
     let e = Ecology::of(&g);
     let s = Settings::cut(&g, &e)?;
     let data = export(&g, &e, &s);
-    let html = include_str!("viewer.html").replace("__WORLD_DATA__", &data.replace('<', "\\u003c"));
+    let history = history::encode(seed, s.seal, stages);
+    let html = include_str!("viewer.html")
+        .replace("__HISTORY_DATA__", &history)
+        .replace("__WORLD_DATA__", &data.replace('<', "\\u003c"));
     atlas::draw(&g, out.join("atlas.png").to_str().ok_or("invalid path")?)?;
     for (name, bytes) in [
         ("world.bin", s.bytes()),
         ("world.json", data.into_bytes()),
+        ("history.json", history.into_bytes()),
         ("atlas.html", html.into_bytes()),
     ] {
         fs::write(out.join(name), bytes).map_err(|e| format!("{name}: {e}"))?;

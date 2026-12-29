@@ -17,7 +17,7 @@ cargo test --locked --release --lib world::settings::tests::
 cargo run --locked --release -- build 22 sample-22
 ```
 
-Open the generated atlas. Verify that the layers switch, navigation changes the selected cell and saved names reload on this world. Repeat with another seed and check that an unrelated places file is refused. The exporter test compares every cell with the locked binary.
+Open the generated atlas. Verify that the layers switch, navigation changes the selected cell and saved names reload on this world. Repeat with another seed and check that an unrelated places file is refused. The exporter test compares every cell with the locked binary. In History, use the slider and the arrow buttons, switch coordinates and compare the final stage with the current elevation. Check that returning to Terrain restores the drainage option and rock samples.
 
 The broader Rust suite contains long research experiments. See [the validation record](docs/SIMULATOR.md) before interpreting a failure. Retain numerical thresholds and report changes to outcomes. Some ignored experiments create large files.
 

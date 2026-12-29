@@ -49,25 +49,62 @@ input[type=text]{min-width:0;flex:1}
 label:has(#water){display:flex;align-items:center;gap:7px}
 #water{min-height:0}
 h2{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+#timeline{margin-bottom:12px}
+#timeline button{width:46px}
+#time{min-width:40px;flex:1;accent-color:var(--accent)}
+#timeLabel{font:21px Georgia,serif}
+#frameCount{font:13px ui-monospace,monospace}
+#profile svg{display:block;width:100%;height:auto;margin-top:10px}
+#profile text{fill:var(--ink);font:12px system-ui,sans-serif}
+#profile .coast{stroke:#54788a;stroke-dasharray:4 3}
+#profile .ground{fill:none;stroke:var(--accent);stroke-width:2}
+#profile .guide{stroke:#b44b1f}
+#profile circle{fill:#b44b1f}
+button:disabled{cursor:default;opacity:.48}
+#stageStats{font-size:14px;margin-top:8px}
+
 @media(max-width:900px){article{grid-template-columns:1fr;gap:8px}main{padding:16px}button,select,input{min-height:44px}h1{font-size:32px}#planet b{font-size:19px}#planet{font-size:12px;gap:10px 15px}nav{font-size:14px}nav button{padding:7px}}
 </style>
 <main>
 <header><div><small>World Physics &nbsp; / &nbsp; Regional atlas</small><h1 id="heading"></h1></div><div id="planet"></div></header>
 <article>
 <div>
-<nav aria-label="Map layer"><button aria-pressed="true">Terrain</button><button aria-pressed="false">Land cover</button><button aria-pressed="false">Rainfall</button><button aria-pressed="false">Surface rock</button></nav>
+<nav aria-label="Map layer"><button aria-pressed="true">Terrain</button><button aria-pressed="false">Land cover</button><button aria-pressed="false">Rainfall</button><button aria-pressed="false">Surface rock</button><button aria-pressed="false">History</button></nav>
+<div hidden id="timeline">
+<div class="row"><output id="timeLabel" for="time"></output><span id="frameCount"></span></div>
+<div class="row">
+<button id="earlier" aria-label="Previous stage">←</button>
+<input id="time" type="range" min="0" step="1" value="0" aria-label="Geological stage">
+<button id="later" aria-label="Next stage">→</button>
+</div>
+</div>
 <canvas id="map" role="application" tabindex="0" aria-label="Select a map cell with the pointer or arrow keys. Shift moves ten cells."></canvas>
 <div id="key"></div>
-<div class="row"><label><input id="water" type="checkbox" checked> Trace drainage</label><span id="scale"></span></div>
-<p>Select a cell or use the arrow keys. Hold Shift to move ten cells. The pale line follows drainage from your selection.</p>
+<div class="row"><label id="trace"><input id="water" type="checkbox" checked> Trace drainage</label><span id="scale"></span></div>
+<p id="normalHint">Select a cell or use the arrow keys. Hold Shift to move ten cells. The pale line follows drainage from your selection.</p>
+<p id="historyHint" hidden>Explore the same coordinates across 24 epochs, three glacial stages and today. Steps span unequal periods. Glacial dates are in thousands of years ago (ka). Blue marks ground below the sea level of that stage.</p>
 </div>
 <aside>
-<label for="jump">Go to a landmark or deposit</label><select id="jump"></select>
+<label id="jumpLabel" for="jump">Go to a landmark or deposit</label><select id="jump"></select>
 <section aria-live="polite">
-<div class="row"><small>Field notes</small><span id="coordinates"></span></div>
+<div class="row"><small id="notesLabel">Field notes</small><span id="coordinates"></span></div>
 <h2 id="name"></h2><div id="detail"></div><dl id="facts"></dl>
 </section>
-<section><small>Rock by depth</small><div id="strata"></div><p id="description"></p></section>
+<section id="profile" hidden>
+<small>Elevation through time</small>
+<svg role="img" aria-label="Elevation of this cell relative to the sea at each stage" viewBox="0 0 292 158">
+<line class="coast" id="coast" x1="6" x2="239"/>
+<text id="seaLabel" x="247">0 m</text>
+<polyline class="ground" id="track"/>
+<line class="guide" id="guide" y1="10" y2="126"/>
+<circle id="dot" r="4"/>
+<text x="6" y="149">Epoch 1</text><text x="239" y="149" text-anchor="end">Today</text>
+</svg>
+<div id="stageStats"></div>
+<p>Each reading includes both ground movement and shifts in sea level. The place names refer to the present day.</p>
+</section>
+<section id="bedrock"><small>Rock by depth</small><div id="strata"></div><p id="description"></p></section>
 <section>
 <label for="label">Name this place</label>
 <form id="place"><input id="label" type="text" maxlength="55" placeholder="Place name" required><button class="primary">Pin</button></form>
@@ -80,11 +117,16 @@ h2{overflow-wrap:anywhere}
 </article>
 <footer><span id="seal"></span><span>North is up · Distances in kilometres</span></footer>
 </main>
+<script id="stages" type="application/json">__HISTORY_DATA__</script>
 <script id="world" type="application/json">__WORLD_DATA__</script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
 const world=JSON.parse($("world").textContent);
+const {stages}=JSON.parse($("stages").textContent);
+const HISTORY=4;
+const slider=$("time");
+slider.max=stages.length-1;
 const {cells,width:W,height:H,planet,markers,rocks}=world;
 const map=$("map"),ctx=map.getContext("2d"),S=5,tiles=document.createElement("canvas");
 tiles.width=W;tiles.height=H;map.width=W*S;map.height=H*S;
@@ -111,14 +153,28 @@ const sea=[22,54,76], shelf=[69,146,162], plains=[132,161,103], hills=[181,151,1
 function blend(a,b,t){t=cap(t,1);return a.map((v,k)=>v*(1-t)+b[k]*t)}
 function drawTerrain(){
  const used=new Set();
+ const past=layer===HISTORY?stages[slider.value].elevation_m:null;
  cells.forEach((c,i)=>{
-  const [z,,rain,,,flow,,cover,,,rock]=c;
+  const [,,rain,,,flow,,cover,,,rock]=c;
+  const z=past?past[i]:c[0];
   const x=i%W,y=Math.floor(i/W);
-  const h=(dx,dy)=>cells[idx(cap(x+dx,W-1),cap(y+dy,H-1))][0];
+  const h=(dx,dy)=>{
+   const j=idx(cap(x+dx,W-1),cap(y+dy,H-1));
+   return past?past[j]:cells[j][0];
+  };
   const rise=(h(1,1)-h(-1,-1)+h(1,0)-h(-1,0)+h(0,1)-h(0,-1))/4;
   const relief=.98+.29*Math.tanh(rise/240);
   let color,shade=1;
-  if(layer===3){color=rocks[rock[0]].color;used.add(rock[0])}
+  if(past){
+   // Only topography survives every simulation stage. Modern rainfall,
+   // vegetation, lakes and stream flow must not color ancient terrain.
+   if(z<0)color=blend(shelf,sea,0.12-z/1500);
+   else {
+    color=z<1100?blend(plains,hills,z/1100):blend(hills,peaks,(z-1100)/1300);
+    shade=relief;
+   }
+  }
+  else if(layer===3){color=rocks[rock[0]].color;used.add(rock[0])}
   else if(layer===1){color=covers[cover];used.add(cover)}
   else if(cover<=2)color=blend(shelf,sea,0.12-z/1500);
   else if(cover===3)color=covers[3];
@@ -132,7 +188,8 @@ function drawTerrain(){
   raster.data.set([...color.map(v=>v*shade),255],4*i);
  });
  paint.putImageData(raster,0,0);
- const keys=layer===0?[[sea,"Sea"],[plains,"Lowlands"],[hills,"Uplands"],[peaks,"Peaks"]]:
+ const keys=past?[[sea,"Below sea level"],[plains,"0 m"],[hills,"1,100 m"],[peaks,"2,400+ m"]]:
+ layer===0?[[sea,"Sea"],[plains,"Lowlands"],[hills,"Uplands"],[peaks,"Peaks"]]:
  layer===2?[[dry,"0 mm"],[blend(dry,wet,.5),"900 mm"],[wet,"1,800+ mm / year"]]:
  [...used].sort((a,b)=>a-b).map(k=>layer===1?[covers[k],world.cover[k]]:[rocks[k].color,rocks[k].name]);
  $("key").replaceChildren();
@@ -143,7 +200,7 @@ function drawTerrain(){
 const point=i=>[(i%W+.5)*S,(Math.floor(i/W)+.5)*S];
 function drawSelection(){
  ctx.imageSmoothingEnabled=false;ctx.drawImage(tiles,0,0,map.width,map.height);
- if($("water").checked){
+ if(layer!==HISTORY&&$("water").checked){
   const seen=new Set();ctx.beginPath();
   for(let j=selected;j!==null&&!seen.has(j);j=cells[j][6]){
    seen.add(j);ctx.lineTo(...point(j));
@@ -160,7 +217,34 @@ function drawSelection(){
  ctx.strokeStyle="#162f30";ctx.lineWidth=7;ctx.stroke();ctx.strokeStyle="#ffe492";ctx.lineWidth=4;ctx.stroke();
  ctx.fillStyle="#fff";ctx.fillRect(x-2,y-2,4,4);
 }
-function select(i){
+function plotHistory(i){
+ const sequence=stages.map(stage=>stage.elevation_m[i]);
+ const lo=Math.min(0,...sequence),hi=Math.max(0,...sequence);
+ const x=k=>6+233*k/(stages.length-1),y=z=>122-108*(z-lo)/Math.max(1,hi-lo);
+ const k=slider.valueAsNumber;
+ $("track").setAttribute("points",sequence.map((z,t)=>x(t)+","+y(z)).join(" "));
+ for(const suffix of ["1","2"]){
+  $("coast").setAttribute("y"+suffix,y(0));
+  $("guide").setAttribute("x"+suffix,x(k));
+ }
+ $("dot").setAttribute("cx",x(k));$("dot").setAttribute("cy",y(sequence[k]));
+ $("seaLabel").setAttribute("y",y(0)+4);
+ const summary="Range "+Math.min(...sequence).toLocaleString()+" to "+Math.max(...sequence).toLocaleString()+" m";
+ $("stageStats").textContent=summary;
+ $("track").parentNode.setAttribute("aria-label",summary+". "+sequence.map((z,t)=>stages[t].label+" "+z+" m").join(", "));
+}
+function stageFacts(i){
+ const k=slider.valueAsNumber,stage=stages[k],z=stage.elevation_m[i],sea=stage.sea_relative_to_today_m;
+ $("timeLabel").textContent=stage.label;
+ slider.setAttribute("aria-valuetext",stage.label);
+ $("frameCount").textContent=(k+1)+" / "+stages.length;
+ $("earlier").disabled=k===0;$("later").disabled=k===stages.length-1;
+ $("detail").textContent=stage.label;
+ $("name").textContent=saved.get(i)||(z<0?"Below sea level":z===0?"At sea level":"Above sea level");
+ plotHistory(i);
+ return [["Elevation",z+" m"],["Sea vs. today",(sea>0?"+":"")+sea+" m"],["Elevation today",cells[i][0]+" m"]];
+}
+function select(i,keepDraft=false){
  selected=i;
  const [z,t,rain,soilDepth,growth,flow,,cover,soil,province,rock]=cells[i];
  const found=markers.filter(m=>at(m)===i);
@@ -171,7 +255,7 @@ function select(i){
  $("facts").replaceChildren();
  const facts=[["Elevation",z+" m"],["Mean temperature",(t/10).toFixed(1)+" °C"],["Annual rain",rain+" mm"],["Soil",world.soil[soil]+" · "+soilDepth+" cm"],["Annual growth",growth+" g/m²"],["Outflow",(flow/31557.6).toFixed(2)+" m³/s"]];
  for(const m of found)if(m.fall_m>0)facts.push(["Nearby drop",m.fall_m+" m"]);
- for(const [key,value] of facts){
+ for(const [key,value] of (layer===HISTORY?stageFacts(i):facts)){
   const term=document.createElement("dt"),data=document.createElement("dd");term.textContent=key;data.textContent=value;$("facts").append(term,data);
  }
  $("strata").replaceChildren();
@@ -181,14 +265,23 @@ function select(i){
   row.append(depth,sample);$("strata").append(row);
  });
  $("description").textContent=rocks[rock[0]].origin;
- $("label").value=saved.get(i)||"";
+ if(!keepDraft)$("label").value=saved.get(i)||"";
  $("remove").hidden=!saved.has(i);
  drawSelection();
 }
 const buttons=[...document.querySelectorAll("nav button")];
 buttons.forEach((button,k)=>button.onclick=()=>{
- layer=k;buttons.forEach((b,n)=>b.setAttribute("aria-pressed",String(k===n)));drawTerrain();drawSelection();
+ layer=k;buttons.forEach((b,n)=>b.setAttribute("aria-pressed",String(k===n)));
+ const past=layer===HISTORY;
+ for(const id of ["profile","timeline","historyHint"])$(id).hidden=!past;
+ for(const id of ["bedrock","trace","normalHint"])$(id).hidden=past;
+ $("notesLabel").textContent=past?"Elevation record":"Field notes";
+ $("jumpLabel").textContent=past?"Present-day landmarks":"Go to a landmark or deposit";
+ drawTerrain();select(selected,true);
 });
+slider.oninput=()=>{drawTerrain();select(selected,true)};
+$("earlier").onclick=()=>{slider.stepDown();slider.oninput()};
+$("later").onclick=()=>{slider.stepUp();slider.oninput()};
 map.onclick=e=>{const b=map.getBoundingClientRect();select(idx(cap(Math.floor((e.clientX-b.left)*W/b.width),W-1),cap(Math.floor((e.clientY-b.top)*H/b.height),H-1)))};
 map.onkeydown=e=>{
  const v={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(!v)return;
@@ -235,6 +328,6 @@ $("download").onclick=()=>{
  a.href=URL.createObjectURL(new Blob([JSON.stringify({seed:world.seed,seal:world.seal,places},null,2)],{type:"application/json"}));
  a.download="places-"+world.seed+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
-drawTerrain();select(selected);
+drawTerrain();select(selected,true);
 </script>
 </html>
