@@ -3,6 +3,10 @@ use super::{AIR, Result, Tile, swatch};
 use std::{fs::File, io::BufWriter, path::Path};
 
 pub(super) fn save(t: &Tile, path: &Path) -> Result<()> {
+    save_with(t, path, |m| swatch(m).1)
+}
+
+pub(super) fn save_with(t: &Tile, path: &Path, color: impl Fn(u8) -> [u8; 3]) -> Result<()> {
     let n = t.n;
     let high = t.paint.iter().rposition(|&m| m != AIR).unwrap() / (n * n) + 1;
     // A voxel's top is a diamond with a 2:1 ratio. Sample at twice
@@ -12,7 +16,7 @@ pub(super) fn save(t: &Tile, path: &Path) -> Result<()> {
     let w = 2 * n * half + pad * 2;
     let h = (high + n) * half + pad * 2;
     let mut pixels = vec![[0u8; 4]; w * h];
-    let colors: Vec<_> = (0..=255).map(|m| swatch(m).1).collect();
+    let colors: Vec<_> = (0..=255).map(color).collect();
     let mut heights = vec![0; n * n];
     for (i, &m) in t.paint.iter().enumerate() {
         if m != AIR {

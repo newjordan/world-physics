@@ -2,6 +2,22 @@
 
 Build a world from a seed. Follow a river to the sea, find the old volcano underneath a forest or sink a shaft through two kilometres of rock. The landscape grows out of the history of its star, plates, water, ice and living ground.
 
+## Plant a forest or take a single tree
+
+**[Download the voxel kit](https://github.com/newjordan/world-physics/releases/download/v0.9.0/world-physics-props.zip)** · **[Offline field guide](https://github.com/newjordan/world-physics/releases/download/v0.9.0/voxel-field-guide.html)** · **[Import and generation guide](docs/PROPS.md)**
+
+Import `scenes/forest/smooth.glb` for a whole forest or take `models/maple.vox` into your voxel editor. The kit has 12 seeded plants and rock formations, each with a GLB mesh, an editable VOX and a transparent PNG. Use the offline guide to rotate them and save individual files. [Preview the guide](docs/voxel-field-guide.png).
+
+[![A Three.js view of the generated firs, maples and oaks on the forest tile](docs/forest.png)](docs/PROPS.md)
+
+Explore six habitats from a tropical shore to a cold hillside. Each comes with smooth and stepped scenes, separate terrain and scenery, and a list of transforms for instancing. The scenery uses the world's climate and exposed ground to place stylised models. Generate your own kit or add a layer to a tile you already have.
+
+```sh
+cargo run --release --locked -- props 22 target/my-kit
+cargo run --release --locked -- voxels 22 133 113 target/my-forest 8 64 --surface
+cargo run --release --locked -- habitat target/my-forest target/my-plants 22
+```
+
 ## Walk on the terrain in Godot
 
 **[Download the editable Godot project](https://github.com/newjordan/world-physics/releases/download/v0.8.0/world-physics-godot.zip)** · **[Starter guide](integrations/godot/README.md)** · **[Run the PCK with Godot](https://github.com/newjordan/world-physics/releases/download/v0.8.0/terrain-explorer.pck)**

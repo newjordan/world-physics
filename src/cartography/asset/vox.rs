@@ -13,6 +13,10 @@ fn chunk(tag: &[u8; 4], bytes: &[u8], children: &[u8]) -> Vec<u8> {
 }
 
 pub(super) fn encode(t: &Tile) -> Vec<u8> {
+    encode_with(t, |m| swatch(m).1)
+}
+
+pub(super) fn encode_with(t: &Tile, color: impl Fn(u8) -> [u8; 3]) -> Vec<u8> {
     let mut children = chunk(b"SIZE", &(t.n as u32).to_le_bytes().repeat(3), &[]);
     let mut voxels = vec![0; 4];
     for (i, &m) in t.paint.iter().enumerate() {
@@ -26,7 +30,7 @@ pub(super) fn encode(t: &Tile) -> Vec<u8> {
     children.extend(chunk(b"XYZI", &voxels, &[]));
     let mut palette = Vec::with_capacity(1024);
     for index in 1..=255 {
-        palette.extend(swatch(index).1);
+        palette.extend(color(index));
         palette.push(255);
     }
     palette.extend([0; 4]);

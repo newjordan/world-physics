@@ -2,6 +2,7 @@
 //! Rendering can tint exposed ground without changing the gameplay data.
 mod mesh;
 mod preview;
+pub(crate) mod props;
 mod surface;
 mod vox;
 

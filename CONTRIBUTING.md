@@ -61,6 +61,21 @@ The second import test decodes the 16-bit PNG independently and checks every val
 
 For the offline gallery, set `CHROMIUM_PATH` to a local Chromium executable or install the Playwright browser with `target/fine-import/node_modules/.bin/playwright install chromium`. Run `node target/fine-import/voxel-gallery.cjs target/fine-pack`. The same test accepts the eight regional landscapes. It checks four screen sizes, actual rendered pixels, keyboard controls, display modes, downloads and the fallback without WebGL. No browser or npm packages are needed to generate the assets.
 
+## Voxel props and habitat layers
+
+Build the release binary and use the optional reader and browser dependencies from the fine terrain checks above. The [kit guide](docs/PROPS.md) describes the two heights recorded for each model.
+
+```sh
+python3 tools/prop_pack.py target/props --scenes
+cp tests/props-import.mjs tests/browser/prop-gallery.cjs target/fine-import/
+node target/fine-import/props-import.mjs target/props
+node target/fine-import/voxel-import.mjs target/props/tiles/*/
+node target/fine-import/surface-import.mjs target/props/tiles/*/
+node target/fine-import/prop-gallery.cjs target/props
+```
+
+The model test compares every exposed unit face and colour with the VOX, checks the underlying blocks and water mask, and recomputes the height and slope of each root. It checks mesh sharing and transforms in the standalone layers and the combined scenes. The browser test checks filters, keyboard rotation, WebGL rendering, fallback previews and downloaded bytes. For a second seed, build another kit with `--seed 41`. Repeat with the first seed in a fresh folder to compare ZIPs on the same toolchain.
+
 ## Godot starter
 
 Run `python3 tests/test_godot_pack.py` to check packaging, the file list, required inputs and repeatability. From the source checkout and an unpacked terrain pack, build and check the example with Godot 4.5.1.

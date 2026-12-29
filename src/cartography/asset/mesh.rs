@@ -181,6 +181,35 @@ pub(super) fn encode(t: &Tile) -> (Vec<u8>, usize) {
 }
 
 impl Buffer {
+    /// One draw per prop, even with a detailed palette. Faces must be
+    /// merged before colours are baked or the palette boundaries disappear.
+    pub(super) fn prop(
+        &mut self,
+        t: &Tile,
+        pitch: f32,
+        color: impl Fn(u8) -> [u8; 3],
+    ) -> (Value, usize) {
+        let mut g = Geometry::default();
+        let mut colors = Vec::new();
+        emit_faces(t, |id, f| {
+            g.add(t, f);
+            colors.extend([color(id).map(|c| linear(c) as f32); 4]);
+        });
+        for p in &mut g.pos {
+            *p = p.map(|v| v * pitch);
+        }
+        let position = self.positions(&g.pos);
+        let normal = self.push(false, g.normals.into_iter().flatten().map(f32::to_le_bytes));
+        let color = self.push(false, colors.into_iter().flatten().map(f32::to_le_bytes));
+        let count = g.indices.len() / 6;
+        let indices = self.push(true, g.indices.into_iter().map(u32::to_le_bytes));
+        (
+            json!({"attributes":{"POSITION":position,"NORMAL":normal,"COLOR_0":color},
+            "indices":indices,"material":0}),
+            count,
+        )
+    }
+
     pub(super) fn positions(&mut self, positions: &[[f32; 3]]) -> usize {
         let mut lo = [f32::INFINITY; 3];
         let mut hi = [f32::NEG_INFINITY; 3];
