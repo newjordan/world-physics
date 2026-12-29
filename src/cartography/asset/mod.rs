@@ -1,6 +1,7 @@
 //! Export one bounded volume. The raw grid always contains simulator IDs.
 //! Rendering can tint exposed ground without changing the gameplay data.
 mod mesh;
+pub(crate) mod planet;
 mod preview;
 pub(crate) mod props;
 mod surface;

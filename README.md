@@ -2,6 +2,21 @@
 
 Build a world from a seed. Follow a river to the sea, find the old volcano underneath a forest or sink a shaft through two kilometres of rock. The landscape grows out of the history of its star, plates, water, ice and living ground.
 
+## Take a planet from orbit to the core
+
+**[Download the three planets](https://github.com/newjordan/world-physics/releases/download/v0.10.0/world-physics-planets.zip)** · **[Open the explorer offline](https://github.com/newjordan/world-physics/releases/download/v0.10.0/planet-explorer.html)** · **[Import and generation guide](docs/PLANETS.md)**
+
+Drop `22/planet.glb` into a scene, carve into the filled `22/planet.vox` or start on the coast in `22/landing/surface.glb`. Each world comes with a textured globe, a [cutaway](docs/planet-cutaway.png), editable voxels, 16-bit elevation maps, crust chemistry and a landscape at human scale. The kit includes the MIT license.
+
+[![The offline planet explorer showing World 22, its coastline, crust and source melt](docs/planet-explorer.png)](docs/PLANETS.md)
+
+Open `index.html` from the ZIP to rotate a world and trace a plate boundary. Click **Choose terrain** to [pick a cell](docs/planet-region.png) in its detailed 240 × 176 km region. Use the included landscape or copy the command to generate another one.
+
+```sh
+cargo run --release --locked -- planet 22 target/my-planet 64
+cargo run --release --locked -- voxels 22 169 27 target/my-coast 32 64 --surface
+```
+
 ## Plant a forest or take a single tree
 
 **[Download the voxel kit](https://github.com/newjordan/world-physics/releases/download/v0.9.0/world-physics-props.zip)** · **[Offline field guide](https://github.com/newjordan/world-physics/releases/download/v0.9.0/voxel-field-guide.html)** · **[Import and generation guide](docs/PROPS.md)**
@@ -99,7 +114,7 @@ Coordinates start at the northwest corner. Use `survey 10` to compare seeds 1 th
 
 [![Relief of the planet around the region in World 22](docs/globe-22.png)](docs/globe-22.png)
 
-The square at the centre marks the detailed region on a larger simulated globe. Render a view from above it or a cut through its interior. The globe simulation can take several minutes on its first run.
+The square at the centre marks the detailed region on a larger simulated globe. Render a view from above it or a cut through its interior. The globe simulation can take several minutes on its first run. These renders use a 32-cell face. Use 64 to match the planet kit's tectonic history and region location.
 
 ```sh
 cargo run --release --locked --example planet_view -- globe 22 32 720 globe.png

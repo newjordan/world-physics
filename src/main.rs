@@ -9,6 +9,7 @@ const HELP: &str = "World Physics · generate and explore a world
   world-physics voxels SEED X Y NEW_DIRECTORY [METRES [SIDE [BOTTOM_M]]] [--surface | --fine [--cache DIR]]
       Export VOX, GLB and raw blocks. Add --surface for heightmaps and a smooth mesh,
       or --fine for these files with 16 m erosion modelling (can take minutes).
+  world-physics planet SEED NEW_DIRECTORY [FACE]   Export the globe, cutaway, voxels and crust
   world-physics props SEED NEW_DIRECTORY   Grow a library of editable voxel plants and stones
   world-physics habitat TILE NEW_DIRECTORY [PROP_SEED]   Place scenery on an exported tile
   world-physics chemistry SEED KM NEW_DIRECTORY    Chemical atlas and rock cores (4..48 km spacing)
@@ -34,6 +35,9 @@ fn run(args: &[String]) -> Result<(), String> {
     }
     if matches!(cmd, "props" | "habitat") {
         return cartography::asset::props::run(args).map_err(|e| e.to_string());
+    }
+    if cmd == "planet" {
+        return cartography::asset::planet::run(args).map_err(|e| e.to_string());
     }
     if cmd == "voxels" {
         return cartography::asset::run(args).map_err(|e| e.to_string());

@@ -189,6 +189,16 @@ impl Buffer {
         pitch: f32,
         color: impl Fn(u8) -> [u8; 3],
     ) -> (Value, usize) {
+        self.painted(t, pitch, 0., color)
+    }
+
+    pub(super) fn painted(
+        &mut self,
+        t: &Tile,
+        pitch: f32,
+        origin_y: f32,
+        color: impl Fn(u8) -> [u8; 3],
+    ) -> (Value, usize) {
         let mut g = Geometry::default();
         let mut colors = Vec::new();
         emit_faces(t, |id, f| {
@@ -196,6 +206,7 @@ impl Buffer {
             colors.extend([color(id).map(|c| linear(c) as f32); 4]);
         });
         for p in &mut g.pos {
+            p[1] -= origin_y;
             *p = p.map(|v| v * pitch);
         }
         let position = self.positions(&g.pos);
@@ -242,12 +253,45 @@ impl Buffer {
         meshes: Vec<Value>,
         materials: Vec<Value>,
     ) -> Vec<u8> {
+        self.textured(nodes, meshes, materials, &[])
+    }
+
+    /// Embed PNG images in the same aligned BIN chunk as the geometry.
+    /// Textures are indexed in image order. Longitude repeats, latitude clamps.
+    pub(super) fn textured(
+        mut self,
+        nodes: Vec<Value>,
+        meshes: Vec<Value>,
+        materials: Vec<Value>,
+        images: &[&[u8]],
+    ) -> Vec<u8> {
+        let first = self.views.len();
+        for image in images {
+            self.views
+                .push(json!({"buffer":0, "byteOffset":self.bytes.len(),"byteLength":image.len()}));
+            self.bytes.extend_from_slice(image);
+            self.bytes.resize(self.bytes.len().next_multiple_of(4), 0);
+        }
         let buf = self;
-        let doc = json!({"asset":{"version":"2.0","generator":"World Physics","copyright":"World Physics contributors and angelX contributors (MIT)"},
+        let mut doc = json!({"asset":{"version":"2.0","generator":"World Physics","copyright":"World Physics contributors and angelX contributors (MIT)"},
         "scene":0,"scenes":[{"nodes":(0..nodes.len()).collect::<Vec<_>>()}],"nodes":nodes,"meshes":meshes,
         "materials":materials,"buffers":[{"byteLength":buf.bytes.len()}],"bufferViews":buf.views,"accessors":buf.accessors});
+        if !images.is_empty() {
+            doc["samplers"] =
+                json!([{"wrapS":10497,"wrapT":33071,"magFilter":9729,"minFilter":9987}]);
+            doc["images"] = Value::Array(
+                (0..images.len())
+                    .map(|i| json!({"bufferView":first+i, "mimeType":"image/png"}))
+                    .collect(),
+            );
+            doc["textures"] = Value::Array(
+                (0..images.len())
+                    .map(|i| json!({"sampler":0,"source":i}))
+                    .collect(),
+            );
+        }
         let mut text = serde_json::to_vec(&doc).unwrap();
-        while text.len() % 4 != 0 {
+        while !text.len().is_multiple_of(4) {
             text.push(b' ')
         }
         let mut glb = Vec::new();

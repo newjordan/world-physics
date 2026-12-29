@@ -61,6 +61,22 @@ The second import test decodes the 16-bit PNG independently and checks every val
 
 For the offline gallery, set `CHROMIUM_PATH` to a local Chromium executable or install the Playwright browser with `target/fine-import/node_modules/.bin/playwright install chromium`. Run `node target/fine-import/voxel-gallery.cjs target/fine-pack`. The same test accepts the eight regional landscapes. It checks four screen sizes, actual rendered pixels, keyboard controls, display modes, downloads and the fallback without WebGL. No browser or npm packages are needed to generate the assets.
 
+## Whole planets
+
+Build the release binary and use the optional dependencies and Chromium setup from the fine terrain checks. The [planet guide](docs/PLANETS.md) explains the global maps, material grid and regional settings. Use a new directory for each pack.
+
+```sh
+python3 tests/test_planet_pack.py
+python3 tools/planet_pack.py target/planets
+cp tests/planet-import.mjs tests/browser/planet-gallery.cjs target/fine-import/
+node target/fine-import/planet-import.mjs target/planets/*/
+node target/fine-import/voxel-import.mjs target/planets/*/landing
+node target/fine-import/surface-import.mjs target/planets/*/landing
+node target/fine-import/planet-gallery.cjs target/planets
+```
+
+The planet test checks the GLB textures and UVs, triangle winding, VOX models and cut faces, the planetary layers, every height and cell address, and the area-weighted water fraction. The browser test opens the explorer from disk, checks both meshes and the plate overlay, saves sites and regional locations and compares downloads to the originals. For a quicker run use `--seeds 41 --face 16`. Compare with a second export using `GLOBE_CACHE=0` on the same toolchain.
+
 ## Voxel props and habitat layers
 
 Build the release binary and use the optional reader and browser dependencies from the fine terrain checks above. The [kit guide](docs/PROPS.md) describes the two heights recorded for each model.
