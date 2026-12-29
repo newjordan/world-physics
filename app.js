@@ -185,7 +185,9 @@ function commands() {
   const n = seed.valueAsNumber;
   const lines = [{ op: "create", seed: n }];
   if (byId("globe-option").checked) lines.push({ op: "planet", face: 32 });
-  if (byId("chem-option").checked) lines.push({ op: "chemistry", spacing_km: 24 });
+  if (byId("chem-option").checked) {
+    lines.push({ op: "chemistry", spacing_km: 24 }, { op: "survey" });
+  }
   lines.push({ op: "biomes" });
   output.textContent = [
     "git clone https://github.com/newjordan/world-physics.git",
@@ -199,7 +201,11 @@ function commands() {
     "Open world-" +
     n +
     "/atlas.html. Use a new directory for each run." +
-    (byId("chem-option").checked ? " The chemical survey can take several minutes." : "");
+    (byId("chem-option").checked
+      ? " The survey can take several minutes. Open world-" +
+        n +
+        "/chemistry-24/chemistry.html to explore the cores."
+      : "");
 }
 byId("build").addEventListener("input", commands);
 byId("random").onclick = () => {

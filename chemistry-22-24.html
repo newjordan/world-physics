@@ -77,7 +77,9 @@ dd{margin:0;text-align:right;font-weight:500}
 #traces{align-items:center}
 #traces dt{color:var(--ink)}
 #traces dd{font:13px ui-monospace,monospace}
-#download,#save,#csv{font-size:13px}
+#download,#save,#csv,#saveRequests{font-size:13px}
+#requests textarea{display:block;width:100%;resize:vertical;margin:8px 0;padding:9px;border:1px solid var(--rule);border-radius:4px;background:#fffdf5;color:var(--ink);font:13px/1.5 monospace}
+#requests code{display:block;overflow-wrap:anywhere;font-size:12px}
 #climate{border-top:1px solid var(--rule);margin-top:22px;padding-top:15px}
 #climate button{font-size:13px}
 #climate h3 span{white-space:nowrap}
@@ -114,6 +116,7 @@ footer{padding:15px 0;border-top:1px solid var(--rule)}
  .strip{margin-top:10px}
 }
 @media(max-width:480px){
+ #requests textarea{height:10.75rem}
  #charts{gap:12px}
  #charts output{font-size:18px}
  #charts span{font-size:11px}
@@ -144,6 +147,14 @@ footer{padding:15px 0;border-top:1px solid var(--rule)}
 <canvas id="section" tabindex="0" role="application" aria-label="Section through this row. Click to set depth or move with arrow keys. Up and down step through beds."></canvas>
 <div class="row" id="axis"><span>Top · local surface</span><span id="base"></span></div>
 <p id="hint">Select a column, then click the section to look underground. Arrow keys move across the map. In the section, ↑ and ↓ step between beds. Depth starts at each column’s own surface. Very thin beds may be visible only in the core log.</p>
+<details id="requests">
+<summary>Query this depth with an agent</summary>
+<p>Read the selected core and map this element or phase at the same depth across the survey. Each point measures depth below its own surface.</p>
+<textarea id="agentLines" rows="4" readonly aria-label="Agent requests for this core and depth"></textarea>
+<button id="saveRequests">Save requests</button>
+<p>Choose <strong id="saveLabel">Save all cores</strong> too. From the project directory, run this command with both files.</p>
+<code id="agentCommand"></code>
+</details>
 <section id="climate" hidden>
 <div class="row"><h3>Planetary climate &nbsp; <span id="epochTitle"></span></h3><button id="returnEpoch">Bed epoch</button></div>
 <div id="charts">
@@ -419,6 +430,11 @@ if(historyRows){
 }
 function inspect(){
  const core=cores[chosen],profile=profiles[chosen],layer=survey.at(chosen,depth);
+ const sample={spacing_km:data.grid_n,depth_m:depth};
+ $("agentLines").value=[
+  {op:"core",at_km:[core.x,core.y],...sample},
+  {op:"assay",metric:metric.key,map:true,...sample}
+ ].map(request=>JSON.stringify(request)).join("\n");
  $("coords").textContent=core.x+", "+core.y+" km";
  $("origin").textContent=(core.crust==="Ocean"?"Oceanic":core.crust)+" crust · "+number(core.elev_m)+" m elevation";
  $("rock").textContent=layer?title(layer.bed.name):"Outside the sampled rock";
@@ -524,10 +540,16 @@ function save(filename,content,type="application/json"){
  a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 $("csv").onclick=()=>save("beds-"+data.seed+"-"+data.grid_n+".csv",survey.csv(),"text/csv;charset=utf-8");
-$("download").onclick=()=>save("cores-"+data.seed+"-"+data.grid_n+".json",$("cores").textContent);
+const allFile="cores-"+data.seed+"-"+data.grid_n+".json";
+const coreFile=core=>"core-"+data.seed+"-"+core.x+"-"+core.y+".json";
+const requestsFile="chemistry-"+data.seed+"-"+data.grid_n+".jsonl";
+if(single)$("saveLabel").textContent="Save this core";
+$("agentCommand").textContent="target/release/world-physics agent "+(single?coreFile(cores[0]):allFile)+" < "+requestsFile;
+$("saveRequests").onclick=()=>save(requestsFile,$("agentLines").value+"\n","application/x-ndjson");
+$("download").onclick=()=>save(allFile,$("cores").textContent);
 $("save").onclick=()=>{
  const core=cores[chosen];
- save("core-"+data.seed+"-"+core.x+"-"+core.y+".json",JSON.stringify({...data,columns:[core]},null,2));
+ save(coreFile(core),JSON.stringify({...data,columns:[core]},null,2));
 };
 select(chosen,depth);
 </script>
