@@ -1,0 +1,60 @@
+<div class="spread">
+  <div class="interactive terrain" id="tile" data-scene="{{id}}">
+    <div class="model">
+      <img
+        loading="{{loading}}"
+        width="1180"
+        height="926"
+        alt="{{title}} with smooth terrain"
+        src="previews/{{id}}-smooth.webp"
+      />
+      <canvas
+        role="img"
+        aria-label="3D landscape. Drag or use arrow keys to turn. Home resets the view."
+      ></canvas>
+    </div>
+    <div class="tools">
+      <div class="toggle" role="group" aria-label="Terrain style">
+        <button aria-pressed="true" data-mode="smooth">Smooth</button>
+        <button aria-pressed="false" data-mode="stepped">Voxels</button>
+      </div>
+      <button class="reset" aria-label="Reset landscape view" title="Reset landscape view" hidden>
+        <svg><use href="#reset" /></svg>
+      </button>
+      <span class="hint" role="status"></span>
+    </div>
+  </div>
+  <div class="place">
+    <div class="place-title" aria-live="polite">
+      <div class="label" id="number">World 22 &nbsp; / &nbsp; {{number}}</div>
+      {{heading}}
+    </div>
+    <p id="story">{{story}}</p>
+    <dl class="details">
+      <div>
+        <dt>Width</dt>
+        <dd id="span">{{width}}</dd>
+      </div>
+      <div>
+        <dt>Block size</dt>
+        <dd id="block">{{block}}</dd>
+      </div>
+      <div>
+        <dt>Plants and rocks</dt>
+        <dd id="props">{{count}}</dd>
+      </div>
+    </dl>
+    <div class="get">
+      <a class="button" id="sample" href="{{id}}.zip" download aria-label="Download ZIP for {{title}}"
+        >Download ZIP <svg><use href="#download" /></svg
+      ></a>
+      <button id="copy" hidden>
+        <svg aria-hidden="true"><use href="#link" /></svg> <span role="status">Copy link</span>
+      </button>
+    </div>
+    <input type="url" id="address" aria-label="Scene link to copy" readonly hidden />
+    <small id="size"
+      ><span id="bytes">{{size}}</span> MiB · 2 GLBs + 1 VOX · <a href="LICENSE.txt">MIT license</a></small
+    >
+  </div>
+</div>

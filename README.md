@@ -24,9 +24,9 @@ Free for personal and commercial projects under the [MIT license](LICENSE). Keep
 
 [![The Blender collection showing all five landscapes side by side in smooth and stepped forms, the planet, its cutaway and twelve individual models.](docs/world-library.png)](https://newjordan.github.io/world-physics/#landscapes)
 
-Prefer a smaller download? Pick a place to preview it and get just that scene.
+Prefer a smaller download? Pick a landscape for a 3D preview, a ZIP and tips for opening the scene. Use **Copy link** to share the smooth or voxel view.
 
-[Amber Wood](https://newjordan.github.io/world-physics/#amber_wood) · [Bluewater Cove](https://newjordan.github.io/world-physics/#bluewater_cove) · [High Divide](https://newjordan.github.io/world-physics/#high_divide) · [Snowline](https://newjordan.github.io/world-physics/#snowline) · [Sunlit Bay](https://newjordan.github.io/world-physics/#sunlit_bay)
+[Amber Wood](https://newjordan.github.io/world-physics/amber-wood.html) · [Bluewater Cove](https://newjordan.github.io/world-physics/bluewater-cove.html) · [High Divide](https://newjordan.github.io/world-physics/high-divide.html) · [Snowline](https://newjordan.github.io/world-physics/snowline.html) · [Sunlit Bay](https://newjordan.github.io/world-physics/sunlit-bay.html)
 
 ## Watch a 54-hour day
 

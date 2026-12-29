@@ -470,6 +470,20 @@ h2 {
   font-size: clamp(32px, 3.5vw, 48px);
   margin: 12px 0 18px;
 }
+#scene-link {
+  color: inherit;
+  text-decoration: none;
+}
+#scene-link svg {
+  width: 0.65em;
+  height: 0.65em;
+  color: var(--accent);
+}
+#scene-link:hover span {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+  text-decoration-thickness: 0.06em;
+}
 .place p,
 .more p {
   color: var(--muted);
@@ -890,5 +904,194 @@ details div {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+}
+
+/* Individual scene downloads and share links */
+.get,
+#copy {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+#copy {
+  justify-content: center;
+  gap: 7px;
+  color: var(--green);
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 690;
+  padding: 8px 4px;
+}
+#copy:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#address {
+  width: 100%;
+  padding: 9px 10px;
+  margin-top: 10px;
+  border-radius: 6px;
+  border: 1px solid #829d94;
+  font:
+    500 15px DM,
+    sans-serif;
+}
+.scene header.wrap {
+  position: relative;
+}
+.scene main {
+  padding: 28px 0 72px;
+}
+.scene .place h1 {
+  font-size: clamp(42px, 4.5vw, 64px);
+  margin: 15px 0 20px;
+  line-height: 1.04;
+}
+.scene .opening {
+  border-block: 1px solid #b9cac2;
+  margin: 48px 0;
+  padding: 22px 0;
+}
+.opening summary {
+  font:
+    740 20px Manrope,
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+.opening p {
+  margin: 15px 0 0;
+  max-width: 80ch;
+  font-size: 16px;
+}
+.opening a {
+  color: var(--green);
+  text-decoration: underline;
+}
+.opening code {
+  font-size: 0.88em;
+}
+.scene h2 {
+  font-size: clamp(29px, 3vw, 38px);
+}
+.others {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-top: 26px;
+}
+.others a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 12px 22px 22px;
+  background: #e8efe5;
+  border-radius: 14px;
+  transition: background-color 0.2s;
+}
+.others img {
+  width: 100%;
+  height: auto;
+  grid-column: 1/-1;
+  margin-bottom: 8px;
+}
+.others a:hover {
+  background: #dfebde;
+  text-decoration: none;
+}
+.others strong {
+  font-size: 18px;
+  letter-spacing: -0.025em;
+}
+.others svg {
+  color: var(--green);
+  margin-left: 6px;
+}
+@media (min-width: 801px) and (max-width: 925px), (max-width: 365px) {
+  .get {
+    gap: 10px;
+  }
+  .get .button {
+    padding: 15px 12px;
+    font-size: 15px;
+    gap: 6px;
+  }
+  #copy {
+    font-size: 14px;
+  }
+}
+@media (max-width: 950px) {
+  .others a {
+    padding: 10px 14px 18px;
+  }
+  .others strong {
+    font-size: 16px;
+  }
+}
+@media (max-width: 800px) {
+  .scene .spread {
+    gap: 0;
+    max-width: 540px;
+    margin: auto;
+  }
+  .scene .place {
+    display: contents;
+  }
+  .scene .place-title {
+    grid-row: 1;
+    text-align: center;
+  }
+  .scene .place h1 {
+    margin: 6px 0 2px;
+  }
+  .scene #story {
+    margin-top: 22px;
+  }
+  .scene .get {
+    grid-row: 3;
+    margin-top: 20px;
+  }
+  .scene #size {
+    grid-row: 4;
+  }
+  .scene .details {
+    margin-bottom: 0;
+  }
+  .scene .opening {
+    margin: 30px auto;
+    max-width: 540px;
+  }
+  .others {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 540px) {
+  .get {
+    justify-content: center;
+  }
+  .place .get .button {
+    width: auto;
+    flex: 1;
+  }
+  .scene main {
+    padding: 30px 0 40px;
+  }
+  .scene nav a:last-child {
+    display: flex;
+  }
+  .others {
+    gap: 10px;
+  }
+  .others svg {
+    display: none;
+  }
+  .others a {
+    padding: 6px 10px 13px;
+    text-align: center;
+    grid-template-columns: 1fr;
+  }
+  .others strong {
+    font-size: 15px;
   }
 }

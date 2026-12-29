@@ -83,7 +83,8 @@ export function viewer(canvas, planet) {
   }
   const fill = new AmbientLight(new Color(0xcee5ff), 0.21);
   scene.add(fill);
-  let model, yaw, pitch, initial, controller;
+  let model, yaw, pitch, initial, controller, locationId;
+  let halfHeight, halfDiagonal;
   function render() {
     if (!model) return;
     camera.position.setFromSphericalCoords(5, Math.PI / 2 - pitch, yaw);
@@ -92,6 +93,10 @@ export function viewer(canvas, planet) {
       const surface = fill.intensity < 1;
       sun.position.set(-3.8, 3.4, surface ? 3.6 : 6).applyQuaternion(camera.quaternion);
       rim.position.set(1.1, 1.5, -4.5).applyQuaternion(camera.quaternion);
+    } else {
+      // Fit the full block, even when looking straight down its diagonal.
+      const extent = halfHeight * Math.cos(pitch) + halfDiagonal * Math.sin(pitch);
+      camera.zoom = Math.min(1, camera.top / (1.08 * extent));
     }
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
@@ -101,8 +106,8 @@ export function viewer(canvas, planet) {
     renderer.setSize(width, height, false);
     const aspect = width / height;
     const halfWidth = planet ? 1.085 : 1.51;
-    const halfHeight = planet ? 1.085 : 1.18;
-    camera.right = Math.max(halfWidth, aspect * halfHeight);
+    const minHeight = planet ? 1.085 : 1.18;
+    camera.right = Math.max(halfWidth, aspect * minHeight);
     camera.left = -camera.right;
     camera.top = camera.right / aspect;
     camera.bottom = -camera.top;
@@ -157,6 +162,8 @@ export function viewer(canvas, planet) {
       const bounds = new Box3().setFromObject(model);
       const size = bounds.getSize(new Vector3());
       const scale = 2 / Math.max(size.x, size.z, size.y * 1.25);
+      halfHeight = size.y * scale * 0.5;
+      halfDiagonal = Math.hypot(size.x, size.z) * scale * 0.5;
       model.position.copy(bounds.getCenter(new Vector3())).multiplyScalar(-scale);
       model.scale.setScalar(scale);
       model.traverse((o) => {
@@ -166,7 +173,11 @@ export function viewer(canvas, planet) {
       initial = [0.72, 0.52];
     }
     scene.add(model);
-    reset();
+    // Keep the same angle when comparing both views of a landscape.
+    const nextId = key.split("-")[0];
+    if (locationId === nextId) render();
+    else reset();
+    locationId = nextId;
   }
   return { show, resize, rotate, reset };
 }

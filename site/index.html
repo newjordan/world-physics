@@ -22,7 +22,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="mark.svg" />
     <link rel="preload" as="font" href="manrope.woff2" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v={{version}}" />
     <noscript
       ><style>
         .tools,
@@ -31,19 +31,11 @@
         }
       </style></noscript
     >
-    <script type="module" src="app.js"></script>
+    <script type="module" src="app.js?v={{version}}"></script>
   </head>
   <body>
     <a href="#main" class="skip">Skip to the planet</a>
-    <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
-      <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></symbol>
-      <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></symbol>
-      <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13" /></symbol>
-      <symbol id="turn" viewBox="0 0 24 24">
-        <path d="M7 16c-3-1-5-2-5-5 0-6 20-6 20 0 0 3-4 5-10 5m3-3-3 3 3 3" />
-      </symbol>
-      <symbol id="reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1.4 5M4 5v6h6" /></symbol>
-    </svg>
+    {{icons}}
     <header class="wrap">
       <a class="brand" href="./"><img src="mark.svg" alt="" width="40" height="40" /> World Physics</a>
       <nav aria-label="Main">
@@ -130,68 +122,12 @@
             Choose a place. Switch between smooth ground and chunky voxels, then take both versions home.
           </p>
           <div class="places" role="group" aria-label="Select a landscape">
-            <button data-place="amber_wood" aria-pressed="true">Amber Wood</button>
-            <button data-place="bluewater_cove" aria-pressed="false">Bluewater Cove</button>
-            <button data-place="high_divide" aria-pressed="false">High Divide</button>
-            <button data-place="snowline" aria-pressed="false">Snowline</button>
-            <button data-place="sunlit_bay" aria-pressed="false">Sunlit Bay</button>
+            {{buttons}}
           </div>
-          <div class="spread">
-            <div class="interactive terrain" id="tile">
-              <div class="model">
-                <img
-                  loading="lazy"
-                  width="1180"
-                  height="926"
-                  alt="Amber Wood with smooth terrain"
-                  src="previews/amber_wood-smooth.webp"
-                />
-                <canvas
-                  role="img"
-                  aria-label="3D landscape. Drag or use arrow keys to turn. Home resets the view."
-                ></canvas>
-              </div>
-              <div class="tools">
-                <div class="toggle" role="group" aria-label="Terrain style">
-                  <button aria-pressed="true" data-mode="smooth">Smooth</button>
-                  <button aria-pressed="false" data-mode="stepped">Voxels</button>
-                </div>
-                <button class="reset" aria-label="Reset landscape view" title="Reset landscape view" hidden>
-                  <svg><use href="#reset" /></svg>
-                </button>
-                <span class="hint" role="status"></span>
-              </div>
-            </div>
-            <div class="place" aria-live="polite">
-              <div class="label" id="number">01 / 05</div>
-              <h3 id="name">Amber Wood</h3>
-              <p id="story">
-                Maples glow orange among the firs and oaks. Follow the edge of the forest to a narrow strip
-                of sand.
-              </p>
-              <dl class="details">
-                <div>
-                  <dt>Width</dt>
-                  <dd id="span">512 m</dd>
-                </div>
-                <div>
-                  <dt>Block size</dt>
-                  <dd id="block">8 m</dd>
-                </div>
-                <div>
-                  <dt>Plants and rocks</dt>
-                  <dd id="props">549</dd>
-                </div>
-              </dl>
-              <a class="button" id="sample" href="amber_wood.zip" download
-                >Download this scene <svg><use href="#download" /></svg
-              ></a>
-              <small id="size">ZIP · 1 MiB · 2 GLBs + 1 VOX</small>
-            </div>
-          </div>
+          {{landscape}}
+          <script id="catalog" type="application/json">{{catalog}}</script>
           <noscript
-            >Enable JavaScript to rotate the models and switch locations. All downloads are available
-            below.</noscript
+            >Enable JavaScript to rotate the models, or open a scene directly. {{links}}</noscript
           >
         </div>
       </section>
@@ -298,22 +234,6 @@
         </div>
       </section>
     </main>
-    <footer class="night">
-      <div class="wrap">
-        <a class="brand" href="./"><img src="mark.svg" alt="" width="34" height="34" /> World Physics</a>
-        <a href="https://github.com/newjordan/world-physics">GitHub</a>
-        <a href="https://github.com/newjordan/world-physics/releases/tag/v0.11.0">Release notes</a>
-        <a href="https://github.com/newjordan/world-physics/blob/main/docs/PRESS.md">Media kit</a>
-        <a href="https://github.com/newjordan/world-physics/blob/main/CONTRIBUTING.md">Contribute</a>
-        <details>
-          <summary>Credits</summary>
-          <div>
-            © 2026 angelX contributors and World Physics contributors.
-            <a href="three-LICENSE.txt">Three.js</a> · <a href="dm-sans-LICENSE.txt">DM Sans</a> ·
-            <a href="manrope-LICENSE.txt">Manrope</a>
-          </div>
-        </details>
-      </div>
-    </footer>
+    {{footer}}
   </body>
 </html>

@@ -1,41 +1,3 @@
-const landscapes = {
-  amber_wood: [
-    "Maples glow orange among the firs and oaks. Follow the edge of the forest to a narrow strip of sand.",
-    "512 m",
-    8,
-    549,
-    "1",
-  ],
-  bluewater_cove: [
-    "A ridge of exposed rock splits the lake in two. Turn the scene to find the tiny stand of trees on the shore.",
-    "1,152 m",
-    12,
-    122,
-    "2.3",
-  ],
-  high_divide: [
-    "Climb above the tree line. Switch to voxels to see how the high ridge breaks into a staircase of rock.",
-    "2,304 m",
-    24,
-    253,
-    "2",
-  ],
-  snowline: [
-    "Look for flecks of white on the firs as the forest gives way to a cold, open hillside.",
-    "512 m",
-    8,
-    229,
-    "0.9",
-  ],
-  sunlit_bay: [
-    "A sandy beach curves along the edge of open woodland. Turn the scene to see the layers beneath the shore.",
-    "800 m",
-    10,
-    309,
-    "1.4",
-  ],
-};
-
 const byId = (id) => document.getElementById(id);
 const enabled = (group) => group.querySelector('[aria-pressed="true"]');
 function choose(button) {
@@ -70,13 +32,12 @@ function interactive(section, globe) {
   }
   async function update() {
     const mode = enabled(toggle).dataset.mode;
-    const place = enabled(document.querySelector(".places"));
-    const key = globe ? mode : place.dataset.place + "-" + mode;
+    const key = globe ? mode : section.dataset.scene + "-" + mode;
     if (globe) {
       image.alt =
         mode === "planet" ? "World 22 seen from orbit" : "A cutaway of World 22 with its glowing core";
     } else {
-      image.alt = place.textContent + " with " + mode + " terrain";
+      image.alt = byId("name").textContent + " with " + mode + " terrain";
     }
     if (key !== latest) image.src = "previews/" + key + ".webp";
     latest = key;
@@ -87,7 +48,7 @@ function interactive(section, globe) {
     hint.textContent = "Loading 3D…";
     try {
       if (!view) {
-        const { viewer } = await import("./renderer.js");
+        const { viewer } = await import("./renderer.js" + new URL(import.meta.url).search);
         if (key !== latest) return;
         view ??= viewer(canvas, globe);
         size();
@@ -109,7 +70,7 @@ function interactive(section, globe) {
   function start() {
     if (active || failed) return;
     active = true;
-    if (!window.DecompressionStream || !document.createElement("canvas").getContext("webgl2"))
+    if (!window.DecompressionStream || !canvas.getContext("webgl2", { alpha: true, antialias: true }))
       return fallback();
     update();
   }
@@ -126,6 +87,7 @@ function interactive(section, globe) {
     button.onclick = () => {
       if (button === enabled(toggle)) return;
       choose(button);
+      if (!globe) remember();
       update();
     };
   reset.onclick = () => view?.reset();
@@ -155,53 +117,122 @@ function interactive(section, globe) {
   return update;
 }
 
-interactive(byId("globe"), true);
-const showPlace = interactive(byId("tile"), false);
-const sites = Array.from(document.querySelectorAll("[data-place]"));
-function select(button) {
-  const key = button.dataset.place;
-  const [story, width, block, count, size] = landscapes[key];
-  choose(button);
-  byId("number").textContent = "0" + (sites.indexOf(button) + 1) + " / 05";
-  byId("name").textContent = button.textContent;
-  byId("story").textContent = story;
-  byId("span").textContent = width;
-  byId("block").textContent = block + " m";
-  byId("props").textContent = count;
-  byId("sample").href = key + ".zip";
-  byId("sample").setAttribute("aria-label", "Download " + button.textContent + " ZIP");
-  byId("size").textContent = "ZIP · " + size + " MiB · 2 GLBs + 1 VOX";
-  showPlace();
+const tile = byId("tile");
+const choices = document.querySelector(".places");
+const toggle = tile.querySelector(".toggle");
+const copy = byId("copy");
+const address = byId("address");
+let confirmation;
+
+function linkForScene() {
+  const path = tile.dataset.scene.replaceAll("_", "-") + ".html";
+  const url = new URL(path, location.href);
+  if (enabled(toggle).dataset.mode === "stepped") url.hash = "voxels";
+  return url.href;
 }
-for (const button of sites)
-  button.onclick = () => {
-    select(button);
-    history.replaceState(null, "", "#" + button.dataset.place);
-  };
-function openSharedSite() {
-  const button = sites.find((b) => b.dataset.place === location.hash.slice(1));
-  if (button) {
-    select(button);
-    byId("landscapes").scrollIntoView();
+
+function clearCopy() {
+  clearTimeout(confirmation);
+  address.hidden = true;
+  copy.querySelector("span").textContent = "Copy link";
+}
+copy.hidden = false;
+copy.onclick = async () => {
+  clearCopy();
+  const link = linkForScene();
+  try {
+    await navigator.clipboard.writeText(link);
+    if (link !== linkForScene()) return;
+    copy.querySelector("span").textContent = "Copied!";
+    confirmation = setTimeout(clearCopy, 2600);
+  } catch {
+    if (link !== linkForScene()) return;
+    address.hidden = false;
+    address.value = link;
+    address.focus();
+    address.select();
   }
+};
+
+// Old #amber_wood bookmarks still open in the gallery. Links copied by
+// visitors go to a standalone page and retain the selected terrain style.
+function remember() {
+  clearCopy();
+  const voxels = enabled(toggle).dataset.mode === "stepped";
+  const hash = choices ? tile.dataset.scene + (voxels ? "-voxels" : "") : voxels ? "voxels" : "";
+  if (choices) byId("scene-link").href = linkForScene();
+  history.replaceState(null, "", location.pathname + location.search + (hash ? "#" + hash : ""));
 }
-openSharedSite();
-addEventListener("hashchange", openSharedSite);
+function setMode(stepped) {
+  choose(toggle.querySelector(stepped ? "[data-mode=stepped]" : "[data-mode=smooth]"));
+}
+
+if (choices) {
+  const catalog = JSON.parse(byId("catalog").textContent);
+  function select(button) {
+    const place = catalog.find((p) => p.id === button.dataset.place);
+    choose(button);
+    tile.dataset.scene = place.id;
+    byId("number").textContent = "World 22   /   " + place.number;
+    byId("name").textContent = place.title;
+    byId("scene-link").href = linkForScene();
+    byId("story").textContent = place.story;
+    byId("span").textContent = place.width;
+    byId("block").textContent = place.block;
+    byId("props").textContent = place.count;
+    byId("sample").href = place.id + ".zip";
+    byId("sample").setAttribute("aria-label", "Download ZIP for " + place.title);
+    byId("bytes").textContent = place.size;
+    showPlace();
+  }
+  for (const button of choices.children)
+    button.onclick = () => {
+      if (enabled(choices) === button) return;
+      select(button);
+      remember();
+    };
+  function openSharedSite() {
+    const id = location.hash.slice(1).replace(/-voxels$/, "");
+    const button = Array.from(choices.children).find((b) => b.dataset.place === id);
+    if (button) {
+      clearCopy();
+      setMode(location.hash.endsWith("-voxels"));
+      select(button);
+      byId("landscapes").scrollIntoView();
+    }
+  }
+  interactive(byId("globe"), true);
+  const showPlace = interactive(tile, false);
+  openSharedSite();
+  addEventListener("hashchange", openSharedSite);
+} else {
+  const showPlace = interactive(tile, false);
+  function openSharedStyle() {
+    if (location.hash && location.hash !== "#voxels") return;
+    clearCopy();
+    setMode(location.hash === "#voxels");
+    // Sync the poster even if the browser cannot start the 3D viewer.
+    showPlace();
+  }
+  openSharedStyle();
+  addEventListener("hashchange", openSharedStyle);
+}
 
 // Stable star positions keep the background still when the viewport changes.
 const sky = document.querySelector(".stars");
-new ResizeObserver(() => {
-  const ctx = sky.getContext("2d");
-  const width = (sky.width = sky.clientWidth * 2);
-  const height = (sky.height = sky.clientHeight * 2);
-  let seed = 22;
-  const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
-  for (let i = 0; i < (width * height) / 5100; i++) {
-    const x = rand() * width,
-      y = rand() * height;
-    ctx.fillStyle = "rgba(195,229,248," + (0.12 + 0.57 * rand()) * (x < width * 0.46 ? 0.54 : 1) + ")";
-    ctx.beginPath();
-    ctx.arc(x, y, 0.45 + 1.45 * Math.pow(rand(), 4), 0, Math.PI * 2);
-    ctx.fill();
-  }
-}).observe(sky.parentElement);
+if (sky)
+  new ResizeObserver(() => {
+    const ctx = sky.getContext("2d");
+    const width = (sky.width = sky.clientWidth * 2);
+    const height = (sky.height = sky.clientHeight * 2);
+    let seed = 22;
+    const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
+    for (let i = 0; i < (width * height) / 5100; i++) {
+      const x = rand() * width,
+        y = rand() * height;
+      ctx.fillStyle = "rgba(195,229,248," + (0.12 + 0.57 * rand()) * (x < width * 0.46 ? 0.54 : 1) + ")";
+      ctx.beginPath();
+      ctx.arc(x, y, 0.45 + 1.45 * Math.pow(rand(), 4), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }).observe(sky.parentElement);

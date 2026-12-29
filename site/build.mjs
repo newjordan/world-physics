@@ -1,4 +1,5 @@
 // Assemble a static site from the published kit. No service or CDN is used at runtime.
+import { pages } from "./pages.mjs";
 import { build } from "esbuild";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -30,14 +31,14 @@ function release(tag, name, digest) {
   return path;
 }
 
+const zip = release(
+  "v0.11.0",
+  "world-22-models.zip",
+  "faf46875c1d193aa235fb4f81cba5221beefb0f2e3f06940e49a90fe88584599",
+);
+const read = (name) => execFileSync("unzip", ["-p", zip, name], { maxBuffer: 16 * 1024 * 1024 });
+const kit = JSON.parse(read("catalog.json"));
 if (!process.argv.includes("--code-only")) {
-  const zip = release(
-    "v0.11.0",
-    "world-22-models.zip",
-    "faf46875c1d193aa235fb4f81cba5221beefb0f2e3f06940e49a90fe88584599",
-  );
-  const read = (name) => execFileSync("unzip", ["-p", zip, name], { maxBuffer: 16 * 1024 * 1024 });
-  const kit = JSON.parse(read("catalog.json"));
   const model = (key, file) =>
     writeFileSync(out + "/models/" + key + ".bin", gzipSync(read(file), { level: 9 }));
   model("planet", kit.planet);
@@ -52,7 +53,7 @@ if (!process.argv.includes("--code-only")) {
   }))
     copyFileSync(release("v0.5.0", name, digest), out + "/" + name);
 }
-for (const name of ["index.html", "style.css", "app.js", "mark.svg"]) copyFileSync(name, out + "/" + name);
+for (const name of ["style.css", "app.js", "mark.svg"]) copyFileSync(name, out + "/" + name);
 for (const family of ["dm-sans", "manrope"]) {
   const base = "node_modules/@fontsource-variable/" + family;
   copyFileSync(base + "/files/" + family + "-latin-wght-normal.woff2", out + "/" + family + ".woff2");
@@ -70,4 +71,8 @@ await build({
   minify: true,
   legalComments: "inline",
 });
+// Avoid pairing a new page with cached gallery code from the previous deployment.
+const version = createHash("sha256");
+for (const name of ["app.js", "renderer.js", "style.css"]) version.update(readFileSync(out + "/" + name));
+pages(out, kit, version.digest("hex").slice(0, 12));
 console.log("Built " + out);

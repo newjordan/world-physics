@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{title}} · Free 3D landscape from World Physics</title>
+    <meta
+      name="description"
+      content="{{story}} Download the free 3D scene with smooth and voxel terrain."
+    />
+    <meta name="theme-color" content="#07141d" />
+    <link rel="canonical" href="{{url}}" />
+    <meta property="og:title" content="{{title}} · World Physics" />
+    <meta
+      property="og:description"
+      content="{{story}} Get both 3D styles in a free {{size}} MiB download."
+    />
+    <meta property="og:image" content="{{image}}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A 3D view of {{title}}, a {{width}} landscape from World 22." />
+    <meta property="og:url" content="{{url}}" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="style.css?v={{version}}" />
+    <noscript
+      ><style>
+        .tools {
+          display: none;
+        }
+      </style></noscript
+    >
+    <script type="module" src="app.js?v={{version}}"></script>
+  </head>
+  <body class="scene">
+    <a href="#main" class="skip">Skip to the landscape</a>
+    {{icons}}
+    <header class="wrap">
+      <a class="brand" href="./"><img src="mark.svg" alt="" width="40" height="40" /> World Physics</a>
+      <nav aria-label="Main">
+        <a href="./">Explore the planet</a>
+        <a href="./#downloads" class="repo"
+          >All kits <svg><use href="#arrow" /></svg
+        ></a>
+      </nav>
+    </header>
+    <main id="main" class="paper">
+      <div class="wrap">
+        {{landscape}}
+        <details class="opening">
+          <summary>How do I open this scene?</summary>
+          <p>
+            Unzip <code>{{id}}.zip</code>. For a quick look, open <code>smooth.glb</code> with a 3D viewer.
+            In Blender, choose <strong>File → Import → glTF 2.0</strong>, select the file and turn on
+            Material Preview. In Godot, drag the GLB into the FileSystem panel.
+          </p>
+          <p>
+            Both <code>smooth.glb</code> and <code>voxels.glb</code> include the scenery. To edit the ground
+            and water, open <code>terrain.vox</code> in a voxel editor. The block size here is {{block}}.
+            The archive includes the placement data and license.
+          </p>
+          <p><a href="./#downloads">Get the Blender library or playable Godot project</a></p>
+        </details>
+        <h2>More places on World 22</h2>
+        <div class="others">{{others}}</div>
+      </div>
+    </main>
+    {{footer}}
+  </body>
+</html>
