@@ -239,14 +239,20 @@ const colors = [
   "898d35",
   "176853",
 ];
-let world, demo, selected;
-function select(x, y) {
+const sample = byId("sample");
+const filters = ["river", "dry_cave", "flooded_cave"];
+let world, demo, selected, featureIndex;
+function select(x, y, mode = sample.value === "probe" ? "probe" : "") {
   const { width, height, cells, cover, rocks, seed } = world;
   x = Math.max(0, Math.min(x, width - 1));
   y = Math.max(0, Math.min(y, height - 1));
   selected = [x, y];
   const [elevation, temp, rain, flow, k, r] = cells[y * width + x];
   picker.value = k;
+  sample.value = mode;
+  for (const option of sample.options) {
+    if (filters.includes(option.value)) option.disabled = !featureIndex.get(option.value).has(k);
+  }
   const cursor = byId("cursor");
   cursor.hidden = false;
   cursor.style.left = ((x + 0.5) * 100) / width + "%";
@@ -274,14 +280,27 @@ function select(x, y) {
     "aria-label",
     cover[k] + " at " + x + ", " + y + ". Arrow keys move a kilometre. Shift moves ten.",
   );
-  byId("request").textContent = JSON.stringify({
-    op: "slice",
-    biome: cover[k],
-    near: selected,
-    out: "cell-" + x + "-" + y,
-  });
+  const request =
+    mode === "probe"
+      ? { op: "probe", points_m: [[x * 1000 + 500, y * 1000 + 500]] }
+      : {
+          op: "slice",
+          biome: cover[k],
+          feature: mode || undefined,
+          near: selected,
+          out: (mode || "cell") + "-" + x + "-" + y,
+        };
+  byId("request").textContent = JSON.stringify(request);
+  byId("sample-note").textContent =
+    mode === "probe"
+      ? "Read ground height, surface direction, water depth and material at the cell centre without exporting a slice."
+      : mode
+        ? "The marker shows the nearest match in this biome. Click the map to select terrain again."
+        : world.features
+          ? "Choose a river or cave to jump to the nearest match in this biome."
+          : "This atlas predates the feature index. Terrain and ground probes are available.";
   byId("session").textContent = "target/release/world-physics agent world-" + seed;
-  byId("atlas").href = "world-22.html#cell=" + x + "," + y;
+  byId("atlas").href = "world-22.html#cell=" + x + "," + y + (mode ? "&sample=" + mode : "");
 }
 
 function load(data) {
@@ -307,6 +326,22 @@ function load(data) {
       image.data[i * 4 + c] = parseInt(colors[k].slice(c * 2, c * 2 + 2), 16) * shade;
     image.data[i * 4 + 3] = 255;
   }
+  // Older local atlases lack the optional feature arrays. Never apply
+  // the demonstration world's cave coordinates to a different region.
+  const index = new Map();
+  for (const name of filters) {
+    const byBiome = new Map();
+    const ids = data.features ? data.features[name] : [];
+    if (!Array.isArray(ids) || ids.length > cells.length) throw Error("Invalid feature index");
+    for (const i of ids) {
+      if (!Number.isInteger(i) || i < 0 || i >= cells.length) throw Error("Invalid feature cell");
+      const k = cells[i][4];
+      if (!byBiome.has(k)) byBiome.set(k, []);
+      byBiome.get(k).push(i);
+    }
+    index.set(name, byBiome);
+  }
+  featureIndex = index;
   context.putImageData(image, 0, 0);
   world = data;
   byId("map-title").textContent = "World " + seed;
@@ -315,10 +350,10 @@ function load(data) {
       .sort((a, b) => cover[a].localeCompare(cover[b]))
       .map((k) => new Option(cover[k], k)),
   );
-  picker.disabled = false;
+  picker.disabled = sample.disabled = false;
   byId("atlas").hidden = seal !== demo.seal || seed !== demo.seed;
   byId("restore").hidden = data === demo;
-  select(120, 88);
+  select(120, 88, "");
 }
 picker.onchange = () => {
   let best = Infinity,
@@ -335,7 +370,26 @@ picker.onchange = () => {
       y = b;
     }
   });
-  select(x, y);
+  select(x, y, "");
+};
+sample.onchange = () => {
+  const mode = sample.value;
+  const ids = featureIndex.get(mode)?.get(Number(picker.value));
+  if (!ids) {
+    select(...selected, mode);
+    return;
+  }
+  // Match the CLI's squared distance and row-major tie break.
+  let best = Infinity,
+    cell = Infinity;
+  for (const i of ids) {
+    const d = (selected[0] - (i % world.width)) ** 2 + (selected[1] - Math.floor(i / world.width)) ** 2;
+    if (d < best || (d === best && i < cell)) {
+      best = d;
+      cell = i;
+    }
+  }
+  select(cell % world.width, Math.floor(cell / world.width), mode);
 };
 map.onclick = (event) => {
   if (!world) return;
