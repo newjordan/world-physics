@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>World Physics · Chemical atlas</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#203331;--green:#065849;--paper:#f6f4eb;--rule:#c5cbbf;--gray:#53635b;--muted:#e6e7db;color-scheme:light}
+body{background:var(--paper);color:var(--ink);margin:0;font:15px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1360px;padding:24px clamp(16px,4vw,56px);margin:auto}
+header,.row,footer,.stats,.tools,#key{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+header{border-bottom:2px solid;padding-bottom:18px}
+h1,h2{font:normal 38px/1.1 Georgia,serif;margin:5px 0}
+h2{font-size:27px;overflow-wrap:anywhere}
+h3,label,small,summary{margin:0;color:var(--green);font:700 11px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1.4px}
+label{display:block;margin-bottom:5px}
+.stats{gap:10px 28px;font-size:13px;color:var(--gray)}
+.stats b{display:block;color:var(--ink);font:normal 23px Georgia,serif}
+button,select,input{font:inherit;color:var(--ink);padding:8px 10px;max-width:100%;height:39px;background:transparent;border:1px solid #b7bdae;border-radius:4px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{border-color:var(--green)}
+button:disabled{cursor:default;opacity:.52}
+button.primary{background:var(--green);color:#fffdf4;border-color:var(--green)}
+:focus-visible{outline:3px solid #ba591c;outline-offset:2px}
+article{display:grid;grid-template-columns:minmax(0,1fr) 326px;gap:30px;padding:19px 0 12px}
+article>div,aside{min-width:0}
+.tools{justify-content:flex-start;align-items:flex-end;gap:10px;margin-bottom:17px}
+.tools>div:first-child{flex:1;min-width:157px;max-width:282px}
+#metric{width:100%;text-overflow:ellipsis}
+#depth{width:145px;appearance:textfield;font-size:14px}
+#depth::-webkit-inner-spin-button{appearance:none}
+canvas{width:100%;display:block;cursor:crosshair}
+#slice{aspect-ratio:1.67}
+#section{height:164px}
+#key{font-size:13px;justify-content:flex-start;gap:5px 18px;margin:10px 0}
+#scale{display:inline-block;vertical-align:middle;height:10px;width:105px;border-radius:1px;margin:0 6px}
+.swatch{display:inline-block;width:15px;height:11px;margin-right:5px;vertical-align:middle;border:1px solid #3333}
+#readout{font-size:13px;color:var(--gray);min-height:21px}
+.strip{margin:16px 0 8px}
+.strip select{font-size:13px;height:36px;margin-left:6px}
+#axis,footer,p{font-size:13px;color:var(--gray)}
+#axis{margin:5px 0}
+aside section,details{border-top:1px solid var(--rule);padding:14px 0}
+aside section:first-child{border:0;padding-top:0}
+#coords{font:14px ui-monospace,monospace}
+#reading{font:normal 26px Georgia,serif;margin:12px 0 5px;overflow-wrap:anywhere;color:var(--green)}
+#origin{color:var(--gray);font-size:14px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;font-size:14px;margin:9px 0 0}
+dt{color:var(--gray)}
+dd{margin:0;text-align:right;font-weight:500}
+#beds{max-height:235px;overflow-y:auto;scrollbar-width:thin;margin-top:10px}
+#beds button{display:grid;grid-template-columns:93px 1fr;gap:1px 6px;text-align:left;align-items:baseline;font-size:13px;width:100%;height:auto;line-height:1.35;border:0;border-left:5px solid var(--tone);border-radius:0;padding:8px 6px;margin-bottom:2px;overflow-wrap:anywhere}
+#beds button:focus-visible{outline-offset:-3px}
+#beds button:hover{background:var(--muted)}
+#beds [aria-pressed=true]{background:#d6e4d8;font-weight:600}
+#beds span{font-variant-numeric:tabular-nums}
+#beds span:first-child{color:var(--gray)}
+#coreTip{margin:6px 0 12px}
+#phaseTip{margin:5px 0 0}
+.phase button{height:auto;min-height:0;text-align:left;border:none;padding:0;font-size:13px;text-decoration:underline;text-decoration-color:#9ab9aa;text-underline-offset:3px}
+.phase button:hover{color:var(--green);text-decoration-color:currentColor}
+#mapCaption{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px;margin-bottom:8px}
+#mapLabel,#hover,#readout{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hover{display:block;min-height:21px;color:var(--green);font-size:13px}
+#hover:empty{display:none}
+#hover:not(:empty)+#readout{display:none}
+.single #slice,.single #highest,.single #longest,.single #download{display:none}
+.single #section{height:390px}
+#mini{display:none}
+#beds span:last-child{grid-column:2;color:var(--gray);font-size:12px;font-weight:400}
+#minerals{margin-top:9px}
+.phase{display:grid;grid-template-columns:minmax(90px,1.25fr) minmax(35px,1fr) auto;align-items:center;font-size:13px;gap:9px;margin-bottom:6px}
+.phase span{overflow-wrap:anywhere}
+.phase i{display:block;height:7px;background:var(--muted);border-radius:1px}
+.phase b{display:block;height:100%;background:#377b6c}
+#traces button{height:auto;font-size:13px;padding:5px 7px}
+#traces{align-items:center}
+#traces dt{color:var(--ink)}
+#traces dd{font:13px ui-monospace,monospace}
+#download,#save,#csv{font-size:13px}
+#climate{border-top:1px solid var(--rule);margin-top:22px;padding-top:15px}
+#climate button{font-size:13px}
+#climate h3 span{white-space:nowrap}
+#climate p{margin:5px 0}
+#charts{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:14px 0 4px}
+#charts output{display:block;font:22px Georgia,serif;color:var(--green);margin:4px 0}
+#charts canvas{height:68px;cursor:default}
+#charts span{font-size:12px;color:var(--gray)}
+#epoch{width:100%;border:0;accent-color:var(--green);cursor:pointer;padding:0;margin:0}
+footer{padding:15px 0;border-top:1px solid var(--rule)}
+[hidden]{display:none!important}
+@media(max-width:960px){
+ article{grid-template-columns:1fr;gap:6px}
+ .stats{gap:8px 18px}
+ main{padding-top:16px}
+ h1{font-size:32px}
+ .stats b{font-size:19px}
+ .tools{font-size:14px;gap:8px}
+ button,input,select,.strip select,#traces button,#beds button{min-height:44px}
+ #slice{aspect-ratio:1.38}
+ #section{height:140px}
+ #scale{width:68px}
+ #key{gap:5px 10px}
+ #beds button{font-size:14px}
+ #mapCaption{grid-template-columns:1fr}
+ .tools{display:grid;grid-template-columns:minmax(0,1fr) 116px}
+ .tools>div:first-child{min-width:0;max-width:none}
+ #depth{width:100%}
+ #highest{grid-column:1;grid-row:2}
+ #richest{grid-column:1/-1;grid-row:3}
+ .single #richest{grid-column:1;grid-row:2}
+ .single #surface{grid-column:2;grid-row:2}
+ #mini{font-size:14px;color:var(--green);display:block}
+ .strip{margin-top:10px}
+}
+@media(max-width:480px){
+ #charts{gap:12px}
+ #charts output{font-size:18px}
+ #charts span{font-size:11px}
+}
+</style>
+<main>
+<header>
+<div><small>World Physics &nbsp; / &nbsp; Chemical atlas</small><h1 id="title"></h1></div>
+<div class="stats"><div><b id="count"></b><span id="unit">Columns</span></div><div><b id="spacing"></b>Spacing</div><div><b id="epochs"></b>Epochs</div><div class="row"><button id="download">Save all cores</button><button id="csv">Export CSV</button></div></div>
+</header>
+<article>
+<div>
+<div class="tools">
+<div><label for="metric">Element or phase</label><select id="metric"></select></div>
+<div><label for="depth">Depth (m)</label><input type="number" min="0" step="any" value="0" id="depth"></div>
+<button id="surface">Surface</button><button id="highest">Peak at depth</button><button id="richest" class="primary">Peak in all beds</button>
+</div>
+<div class="row" id="mapCaption"><h3 id="mapLabel">Concentration</h3><output id="hover"></output><span id="readout" aria-live="polite"></span></div>
+<canvas id="slice" tabindex="0" role="application" aria-label="Chemical map. Select a column with the pointer or arrow keys. North is up."></canvas>
+<div id="mini"></div>
+<div id="key"><span>Low<i id="scale"></i>High</span><span><i class="swatch" id="zero"></i>Zero</span><span><i class="swatch" id="absent"></i>No data</span><span>Rank across positive readings in all beds</span></div>
+<div class="row strip"><h3><span id="west">West to east · </span><span id="sectionRow"></span></h3>
+<div><label style="display:inline" for="range">Show</label><select id="range">
+<option value="100">First 100 m</option><option value="500">First 500 m</option>
+<option value="2000" selected>First 2 km</option><option value="5000">First 5 km</option>
+<option value="all">Full depth</option>
+</select></div></div>
+<canvas id="section" tabindex="0" role="application" aria-label="Section through this row. Click to set depth or move with arrow keys. Up and down step through beds."></canvas>
+<div class="row" id="axis"><span>Top · local surface</span><span id="base"></span></div>
+<p id="hint">Select a column, then click the section to look underground. Arrow keys move across the map. In the section, ↑ and ↓ step between beds. Depth starts at each column’s own surface. Very thin beds may be visible only in the core log.</p>
+<section id="climate" hidden>
+<div class="row"><h3>Planetary climate &nbsp; <span id="epochTitle"></span></h3><button id="returnEpoch">Bed epoch</button></div>
+<div id="charts">
+<div><small>Temperature</small><output id="temp"></output><canvas id="temperature" aria-label="Planet temperature over time"></canvas><span id="tempScale"></span></div>
+<div><small>Atmospheric CO₂</small><output id="gas"></output><canvas id="carbon" aria-label="Atmospheric carbon dioxide over time"></canvas><span id="gasScale"></span></div>
+</div>
+<input id="epoch" type="range" min="1" step="1" aria-label="Climate epoch">
+<p>Each point shows the planet at the end of an epoch. Select a bed to see its epoch or move the slider to compare climates. The rocks on the map stay in the present.</p>
+</section>
+</div>
+<aside>
+<section aria-live="polite">
+<div class="row"><small>Core record</small><span id="coords"></span></div>
+<h2 id="rock"></h2><div id="origin"></div>
+<div id="reading"></div><dl id="facts"></dl>
+</section>
+<section>
+<div class="row"><h3>Core log</h3><span id="bedCount"></span></div>
+<div id="beds"></div>
+<p id="coreTip">Select a bed to move to its top. The map follows that depth across all cores.</p>
+<div class="row"><button id="longest">Most beds</button><button id="save">Save this core</button></div>
+</section>
+<section id="solid"><h3>Share of solid mass</h3><div id="minerals"></div><p id="phaseTip">Choose a phase to map its share of the rock.</p></section>
+<details id="elements"><summary>All element readings · ppm</summary><dl id="traces"></dl></details>
+</aside>
+</article>
+<footer><span id="foot"></span><span>North is up · Coordinates in km from the northwest</span></footer>
+</main>
+<script id="cores" type="application/json">__CORE_DATA__</script>
+<script>__CORE_JS__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const data=JSON.parse($("cores").textContent), survey=coreSurvey(data);
+const {xs,ys,cores,profiles}=survey, W=xs.length,H=ys.length;
+const names={Li:"Lithium",Be:"Beryllium",B:"Boron",F:"Fluorine",Co:"Cobalt",Cu:"Copper",Zn:"Zinc",Zr:"Zirconium",Ag:"Silver",Sn:"Tin",Au:"Gold",Pb:"Lead",Cr:"Chromium",S:"Sulfur"};
+const single=cores.length===1;
+if(single){
+ document.body.classList.add("single");
+ $("unit").textContent="Column";
+ $("west").hidden=true;
+ $("coreTip").textContent="Select a bed to move to its top.";
+ $("hint").textContent="Click the section or use ↑ and ↓ to step between beds. The colour scale uses this core alone.";
+}
+const title=s=>s[0].toUpperCase()+s.slice(1);
+const name=k=>Object.hasOwn(names,k)?names[k]+" · "+k:title(k);
+const number=v=>v==null?"—":v!==0&&Math.abs(v)<.001?v.toExponential(4):Number(v.toPrecision(7)).toLocaleString("en-US",{maximumSignificantDigits:7});
+const clamp=(a,hi)=>Math.min(hi,Math.max(0,a));
+const palette=["#163d50","#20566b","#277782","#44948b","#79b091","#b1c78c","#e5d487","#f0b85d","#e6823a","#bb4226"];
+const zero="#e9e5d8",absent="#b4bab6";
+$("zero").style.background=zero;$("absent").style.background=absent;
+$("scale").style.background="linear-gradient(to right,"+palette.join(",")+")";
+$("title").textContent="World "+data.seed;
+document.title=$("title").textContent+" · Chemical atlas";
+$("count").textContent=cores.length;
+$("spacing").textContent=data.grid_n+" km";
+$("epochs").textContent=data.epochs;
+$("foot").textContent=data.version+" · "+data.column_km2+" km² per core"+(single?"":" · Each tile represents one sample");
+for(const [label,keys] of [["Elements · ppm",survey.elements],["Solid phases · %",[...survey.minerals,"glass"]]]){
+ const group=document.createElement("optgroup");group.label=label;
+ for(const k of keys)group.append(new Option(name(k),k));
+ $("metric").append(group);
+}
+$("metric").value=survey.elements.includes("Cu")?"Cu":$("metric").options[0].value;
+let metric=survey.metric($("metric").value), chosen=survey.mostBeds, depth=0;
+const maxDepth=Math.max(1,Math.ceil(survey.deepest));
+$("depth").max=maxDepth;
+const extent=()=>$("range").value==="all"?maxDepth:Number($("range").value);
+const color=v=>v===null?absent:v===0?zero:palette[Math.floor(metric.rank(v)*palette.length)];
+const value=v=>v===null?"No data":number(v)+" "+metric.unit;
+function canvas(id,w,h){
+ const c=$(id);
+ c.width=w;c.height=h;
+ const ctx=c.getContext("2d");
+ ctx.fillStyle=absent;ctx.fillRect(0,0,w,h);
+ return ctx;
+}
+function draw(){
+ const s=single?600:W<12?88:40, w=W*s, h=H*s, row=Math.floor(chosen/W), col=chosen%W;
+ const ctx=canvas("slice",w,h);
+ let count=0;
+ cores.forEach((c,i)=>{
+  const v=metric.reading(survey.at(i,depth));
+  if(v!==null)count++;
+  ctx.fillStyle=color(v);ctx.fillRect(i%W*s,Math.floor(i/W)*s,s,s);
+ });
+ ctx.fillStyle="#f6f4eb35";
+ for(let x=1;x<W;x++)ctx.fillRect(x*s,0,1,h);
+ for(let y=1;y<H;y++)ctx.fillRect(0,y*s,w,1);
+ ctx.strokeStyle="#102e36";ctx.lineWidth=4;ctx.strokeRect(-4,row*s,w+8,s);
+ ctx.strokeStyle="#ffffffdb";ctx.lineWidth=2;ctx.strokeRect(-4,row*s,w+8,s);
+ const x=col*s,y=row*s;
+ ctx.lineWidth=8;ctx.strokeStyle="#142823";ctx.strokeRect(x+4,y+4,s-8,s-8);
+ ctx.lineWidth=4;ctx.strokeStyle="#fff8b0";ctx.strokeRect(x+4,y+4,s-8,s-8);
+ $("mapLabel").textContent=name(metric.key)+" at "+number(depth)+" m";
+ $("readout").textContent=count+" of "+cores.length+" sampled";
+ $("mini").textContent=cores[chosen].x+", "+cores[chosen].y+" km · "+value(metric.reading(survey.at(chosen,depth)));
+ $("highest").disabled=metric.peak(depth)===null;
+ $("richest").disabled=!metric.richest;
+ $("surface").disabled=depth===0;
+ $("sectionRow").textContent=single?"Depth profile":"Row "+ys[row]+" km";
+ const height=450,limit=extent(),cut=canvas("section",w,height);
+ for(let k=0;k<W;k++){
+  for(const layer of profiles[row*W+k]){
+   if(layer.top>=limit)break;
+   const top=Math.round(layer.top/limit*height),bottom=Math.round(Math.min(limit,layer.bottom)/limit*height);
+   cut.fillStyle=color(metric.reading(layer));
+   cut.fillRect(k*s,top,s,bottom-top);
+   if(top && bottom-top>2){cut.fillStyle="#122e3338";cut.fillRect(k*s,top,s,2)}
+  }
+  cut.fillStyle="#f6f4eb35";cut.fillRect(k*s,0,1,height);
+ }
+ const z=clamp(Math.round(depth/limit*height),height-2);
+ for(const [width,ink] of [[7,"#142823"],[3,"#fff8b0"]]){
+  cut.strokeStyle=ink;cut.lineWidth=width;
+  if(!single)cut.strokeRect(x+3,-6,s-6,height+12);
+  cut.beginPath();cut.moveTo(0,z);cut.lineTo(w,z);cut.stroke();
+ }
+ $("base").textContent="Bottom · "+number(limit)+" m";
+}
+function line(list,key,text){
+ const dt=document.createElement("dt"),dd=document.createElement("dd");
+ dt.textContent=key;dd.textContent=text;list.append(dt,dd);
+ return dt;
+}
+function showMetric(key){
+ $("metric").value=key;$("metric").onchange();$("metric").focus();
+}
+const historyRows=data.climate?.history;
+let bedEpoch;
+function climateAt(t){
+ if(!historyRows)return;
+ const time=(historyRows.length-1-t)*data.climate.epoch_years/1e6;
+ const period="Epoch "+(t+1)+" · "+(time?number(time)+" Myr ago":"Present");
+ $("epochTitle").textContent=period;
+ $("epoch").value=t+1;
+ $("epoch").setAttribute("aria-valuetext",period);
+ $("returnEpoch").disabled=bedEpoch==null||t===bedEpoch;
+ function plot(id,output,values,unit,color,digits){
+  const low=Math.min(...values),high=Math.max(...values),w=720,h=136;
+  const format=v=>v.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits});
+  $(output).textContent=format(values[t])+" "+unit;
+  $(output+"Scale").textContent=format(low)+" – "+format(high)+" "+unit;
+  const c=canvas(id,w,h),x=i=>10+(w-20)*i/Math.max(1,values.length-1);
+  const y=v=>high===low?h/2:10+(h-20)*(high-v)/(high-low);
+  c.fillStyle="#e9e9de";c.fillRect(0,0,w,h);
+  c.strokeStyle="#889691";c.lineWidth=2;c.setLineDash([5,4]);
+  c.beginPath();c.moveTo(x(t),0);c.lineTo(x(t),h);c.stroke();c.setLineDash([]);
+  c.strokeStyle=color;c.lineWidth=4;c.beginPath();
+  values.forEach((v,i)=>c.lineTo(x(i),y(v)));c.stroke();
+  c.fillStyle=color;
+  values.forEach((v,i)=>{c.beginPath();c.arc(x(i),y(v),i===t?9:3.8,0,2*Math.PI);c.fill()});
+ }
+ plot("temperature","temp",historyRows.map(r=>r.t_k_end-273.15),"°C","#b34c2a",2);
+ plot("carbon","gas",historyRows.map(r=>r.p_co2_ppm_end),"ppm","#18695e",1);
+}
+if(historyRows){
+ $("climate").hidden=false;
+ $("epoch").max=historyRows.length;
+ $("epoch").oninput=()=>climateAt(Number($("epoch").value)-1);
+ $("returnEpoch").onclick=()=>climateAt(bedEpoch);
+}
+function inspect(){
+ const core=cores[chosen],profile=profiles[chosen],layer=survey.at(chosen,depth);
+ $("coords").textContent=core.x+", "+core.y+" km";
+ $("origin").textContent=(core.crust==="Ocean"?"Oceanic":core.crust)+" crust · "+number(core.elev_m)+" m elevation";
+ $("rock").textContent=layer?title(layer.bed.name):"Outside the sampled rock";
+ const result=metric.reading(layer);
+ $("reading").textContent=result===null?"No data":value(result)+" "+(metric.unit==="ppm"?metric.key:metric.key.toLowerCase());
+ $("facts").replaceChildren();
+ bedEpoch=layer?.bed.born;
+ if(historyRows)climateAt(bedEpoch??historyRows.length-1);
+ if(layer){
+  line($("facts"),"Top of bed",number(layer.top)+" m");
+  line($("facts"),"Thickness",number(layer.bed.thickness_m)+" m");
+  if(bedEpoch!=null)line($("facts"),"Bed epoch",(bedEpoch+1)+" of "+data.epochs);
+ }
+ line($("facts"),"At surface",value(metric.reading(survey.at(chosen,0))));
+ line($("facts"),"Total depth",number(profile.at(-1)?.bottom??0)+" m");
+ $("beds").replaceChildren();
+ $("bedCount").textContent=layer?"Bed "+(layer.index+1)+" of "+profile.length:profile.length+" beds";
+ for(const part of profile){
+  const el=document.createElement("button"),top=document.createElement("span"),v=metric.reading(part);
+  el.style.setProperty("--tone",part.top===part.bottom?absent:color(v));el.setAttribute("aria-pressed",part===layer);
+  top.textContent=number(part.top)+" m";
+  const label=document.createElement("span"),reading=document.createElement("span");
+  label.textContent=title(part.bed.name);reading.textContent=part.top===part.bottom?"Zero thickness":value(v);
+  el.append(top,label,reading);
+  el.disabled=part.top===part.bottom;
+  el.onclick=()=>{select(chosen,part.top);$("beds").children[part.index].focus({preventScroll:true})};
+  $("beds").append(el);
+ }
+ const log=$("beds"),active=log.querySelector("[aria-pressed=true]");
+ if(active)log.scrollTop=(active.previousElementSibling??active).offsetTop-log.firstElementChild.offsetTop;
+ $("elements").hidden=$("solid").hidden=!layer;
+ if(!layer)return;
+ const bed=layer.bed;
+ $("minerals").replaceChildren();
+ const phases=Object.entries(bed.phase_fraction);
+ if(bed.glass_fraction>0)phases.push(["glass",bed.glass_fraction]);
+ if(!phases.length)$("minerals").textContent="No solid phase data";
+ for(const [key,v] of phases.sort((a,b)=>b[1]-a[1])){
+  const item=document.createElement("div"),label=document.createElement("button"),track=document.createElement("i"),fill=document.createElement("b");
+  item.className="phase";label.textContent=title(key);label.onclick=()=>showMetric(key);
+  fill.style.width=clamp(v*100,100)+"%";track.append(fill);
+  item.append(label,track,v<.0001?"<0.01%":(v*100).toFixed(2)+"%");$("minerals").append(item);
+ }
+ $("traces").replaceChildren();
+ for(const key of survey.elements){
+  const button=document.createElement("button");button.textContent=name(key);
+  button.onclick=()=>showMetric(key);
+  line($("traces"),"",number(bed.trace_ppm[key])).append(button);
+ }
+}
+function select(i,d){
+ chosen=i;depth=clamp(d,maxDepth);$("depth").value=Number(depth.toPrecision(14));
+ $("depth").style.fontSize=$("depth").value.length>12?"12px":"14px";
+ $("hover").textContent="";
+ if(depth>=extent())$("range").value="all";
+ draw();inspect();
+}
+$("metric").onchange=()=>{metric=survey.metric($("metric").value);select(chosen,depth)};
+$("depth").onchange=()=>{const v=$("depth").valueAsNumber;select(chosen,Number.isFinite(v)?v:depth)};
+$("depth").onkeydown=e=>{if(e.key==="Enter")$("depth").blur()};
+$("range").onchange=()=>select(chosen,depth>=extent()?0:depth);
+$("richest").onclick=()=>{
+ const peak=metric.richest;
+ if(peak)select(peak.i,peak.layer.top);
+};
+$("surface").onclick=()=>select(chosen,0);
+$("longest").onclick=()=>select(survey.mostBeds,0);
+$("highest").onclick=()=>{const i=metric.peak(depth);if(i!==null)select(i,depth)};
+function pointer(e){
+ const box=e.currentTarget.getBoundingClientRect();
+ return [clamp(Math.floor(W*(e.clientX-box.left)/box.width),W-1),clamp((e.clientY-box.top)/box.height,1)];
+}
+const pointAt=e=>{
+ const [x,t]=pointer(e);
+ return e.currentTarget===$("slice")?[clamp(Math.floor(t*H),H-1)*W+x,depth]:[Math.floor(chosen/W)*W+x,Math.floor(t*extent())];
+};
+function locate(e){
+ const [i,z]=pointAt(e),c=cores[i],l=survey.at(i,z);
+ return c.x+", "+c.y+" km · "+number(z)+" m down · "+value(metric.reading(l));
+}
+for(const id of ["slice","section"]){
+ const el=$(id);
+ el.onclick=e=>select(...pointAt(e));
+ el.onpointermove=e=>{if(e.pointerType!=="touch")$("hover").textContent=locate(e)};
+ el.onpointerleave=()=>{$("hover").textContent=""};
+}
+function arrows(e){
+ const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+ if(!delta)return;
+ e.preventDefault();
+ const [dx,dy]=delta,x=chosen%W,y=Math.floor(chosen/W);
+ if(e.currentTarget===$("section")&&dy){
+  const p=profiles[chosen].filter(b=>b.bottom>b.top);
+  if(!p.length)return;
+  const k=p.indexOf(survey.at(chosen,depth));
+  select(chosen,p[clamp((k<0?p.length:k)+dy,p.length-1)].top);
+ }else select(clamp(y+dy,H-1)*W+clamp(x+dx,W-1),depth);
+}
+$("slice").onkeydown=$("section").onkeydown=arrows;
+function save(filename,content,type="application/json"){
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([content],{type}));
+ a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+$("csv").onclick=()=>save("beds-"+data.seed+"-"+data.grid_n+".csv",survey.csv(),"text/csv;charset=utf-8");
+$("download").onclick=()=>save("cores-"+data.seed+"-"+data.grid_n+".json",$("cores").textContent);
+$("save").onclick=()=>{
+ const core=cores[chosen];
+ save("core-"+data.seed+"-"+core.x+"-"+core.y+".json",JSON.stringify({...data,columns:[core]},null,2));
+};
+select(chosen,depth);
+</script>
+</html>

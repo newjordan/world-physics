@@ -12946,6 +12946,11 @@ fn karst_json(e: &EpochRow) -> String {
 /// The ppm by weight of the traces (the twelve, Cr and S) of a column's surface bed, as a JSON object (`{}` for a column with no bed).
 pub fn trace_ppm_json(c: &Column) -> String {
     let Some(b) = c.beds.last() else { return "{}".to_string() };
+    bed_trace_ppm_json(b)
+}
+
+/// Same element list, mass basis and precision for a buried bed as at the surface.
+pub fn bed_trace_ppm_json(b: &Bed) -> String {
     let Ok(el) = b.layer.elements() else { return "{}".to_string() };
     let mass = b.layer.mass_g();
     let mut s = String::from("{");

@@ -2,11 +2,11 @@
 
 Build a world from a seed. Follow a river to the sea, find the old volcano underneath a forest or sink a shaft through two kilometres of rock. The landscape grows out of the history of its star, plates, water, ice and living ground.
 
-**[Explore World 22](https://github.com/newjordan/world-physics/releases/download/v0.4.0/world-22.html)** · **[Explore World 41](https://github.com/newjordan/world-physics/releases/download/v0.4.0/world-41.html)**
+**[Explore World 22](https://github.com/newjordan/world-physics/releases/download/v0.5.0/world-22.html)** · **[Explore World 41](https://github.com/newjordan/world-physics/releases/download/v0.5.0/world-41.html)** · **[Explore underground chemistry](#chemistry)**
 
-Download either atlas and open it in a browser. Everything runs offline. Switch between terrain, land cover, rainfall, surface rock, history and rivers. Click a cell or choose a landmark, then give it a name. Save your places to a file and load them again when you reopen the same world.
+Download either regional atlas and open it in a browser. Everything runs offline. Switch between terrain, land cover, rainfall, surface rock, history and rivers. Click a cell or choose a landmark, then give it a name. Save your places to a file and load them again when you reopen the same world.
 
-[![World 22 showing an ice-cut valley with terrain, drainage, annual rain and rock by depth](docs/field-atlas.png)](https://github.com/newjordan/world-physics/releases/download/v0.4.0/world-22.html)
+[![World 22 showing an ice-cut valley with terrain, drainage, annual rain and rock by depth](docs/field-atlas.png)](https://github.com/newjordan/world-physics/releases/download/v0.5.0/world-22.html)
 
 ## Which river carries more water?
 
@@ -66,11 +66,17 @@ cargo run --release --locked --example planet_view -- slice 22 32 240 20 100 0 s
 
 ## Chemistry
 
-The slower chemistry simulation tracks the mineral and element inventories of sampled columns over 24 epochs. The following command uses seed 22 and 24 km spacing. It writes `realm.json` and `surface.png` to a new directory.
+**[Open the chemical atlas of World 22](https://github.com/newjordan/world-physics/releases/download/v0.5.0/chemistry-22-24.html)** · [How to read a core](docs/CHEMISTRY.md)
+
+Download the file and choose **Peak in all beds** for copper. A layer just 1.21 m thick sits 136.47 m below the surface at **180, 12 km**. It contains 508.9427 ppm copper. Choose **Surface** to compare it with the rock above.
+
+Map 14 elements, mineral fractions and glass at any sampled depth. Select a bed to see the planet’s temperature and atmospheric CO₂ at the end of the epoch when it was laid. Move along a section, save a core or export every bed to a spreadsheet with **Export CSV**. To simulate the chemistry over 24 epochs yourself, use a new output directory.
 
 ```sh
-cargo run --release --locked --example generate -- 22 24 chemistry-22
+cargo run --release --locked -- chemistry 22 24 chemistry-22
 ```
+
+Open `chemistry-22/chemistry.html`. The command also writes `cores.json`, `realm.json` and `surface.png`. It can take many minutes.
 
 The detailed terrain, planetary globe and chemical columns operate at different resolutions and use different physical approximations. See [simulator notes](docs/SIMULATOR.md) for their relationship and the known scientific validation gaps.
 

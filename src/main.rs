@@ -6,6 +6,8 @@ use world_physics::world::geology::inside;
 const HELP: &str = "World Physics · generate and explore a world
 
   world-physics build SEED NEW_DIRECTORY    Offline atlas, map, data and saved world
+  world-physics chemistry SEED KM NEW_DIRECTORY    Chemical atlas and rock cores (4..48 km spacing)
+  world-physics cores CORES.json NEW.html  Reopen chemical cores without a simulation
   world-physics site SEED X Y              Geological history at a map cell
   world-physics nest SEED X Y              Inspect local plots inside one cell
   world-physics map SEED OUTPUT.png        Six maps and two cross-sections
@@ -25,16 +27,24 @@ fn run(args: &[String]) -> Result<(), String> {
         println!("{HELP}");
         return Ok(());
     }
+    if cmd == "cores" && args.len() == 3 {
+        let bytes = std::fs::read(&args[1]).map_err(|e| e.to_string())?;
+        let cores = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+        return cartography::chemistry::save_viewer(&cores, args[2].as_ref())
+            .map_err(|e| e.to_string());
+    }
     let count = match cmd {
         "build" | "map" | "film" | "lock" | "reel" => 3,
-        "site" | "nest" => 4,
+        "site" | "nest" | "chemistry" => 4,
         "account" | "survey" | "wonders" | "sky" | "oceans" | "plumes" | "fluids" => 2,
         _ => return Err(HELP.to_owned()),
     };
     if args.len() != count {
         return Err(HELP.to_owned());
     }
-    let seed = args[1].parse::<u32>().map_err(|_| "expected an unsigned integer")?;
+    let seed = args[1]
+        .parse::<u32>()
+        .map_err(|_| "expected an unsigned integer")?;
     if matches!(cmd, "site" | "nest") {
         let x = args[2].parse().map_err(|_| "invalid x coordinate")?;
         let y = args[3].parse().map_err(|_| "invalid y coordinate")?;
@@ -44,6 +54,8 @@ fn run(args: &[String]) -> Result<(), String> {
     }
     match cmd {
         "build" => cartography::build(seed, args[2].as_ref()),
+        "chemistry" => cartography::chemistry::generate(seed, &args[2], args[3].as_ref())
+            .map_err(|e| e.to_string()),
         "map" => cartography::run(&args[1..]),
         "nest" => {
             let mut nest = args.to_vec();

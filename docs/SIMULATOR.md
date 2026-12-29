@@ -76,7 +76,7 @@ History tracks a fixed position on the grid. A blue cell is below sea level and 
 
 The [planet viewer](../examples/planet_view.rs) places the region on the larger globe. Its slice arguments after the seed and grid resolution specify width in kilometres, depth in kilometres, metres per pixel, horizontal offset in kilometres and filename.
 
-The [chemistry generator](../examples/generate.rs) runs the [chemical realm](../src/world/chem/realm.rs) at a configurable column spacing. Each surface trace reading comes from the top bed's element inventory and mass. The mineral fractions give the mass of each mineral divided by the top bed's solid mass. The exporter preserves the chemical run's own elevation and drainage history. Its output is a separate simulation with its own grid. Matching seed numbers alone do not establish a point-by-point correspondence to the atlas.
+The [chemical atlas](CHEMISTRY.md) exposes individual beds, their element inventories and solid fractions. The [chemistry generator](../src/cartography/chemistry.rs) runs the [chemical realm](../src/world/chem/realm.rs) at a configurable column spacing. Each surface trace reading comes from the top bed's element inventory and mass. For each bed the mineral fractions give the mass of each mineral divided by that bed's solid mass. The exporter preserves the chemical run's own elevation and drainage history. Its output is a separate simulation with its own grid. Matching seed numbers alone do not establish a point-by-point correspondence to the atlas.
 
 [Surface sample](realm-22.png) from a 660-column chemical run with seed 22 and 8 km spacing.
 
@@ -87,6 +87,12 @@ The source preserves citations, numerical inputs, approximations and validation 
 - [End-member thermodynamics](../src/world/chem/thermo.rs) draws on Holland & Powell (2011), ds62. [Solution parameters](../src/world/chem/thermo/ss_data.rs) identify the igneous and metabasite activity-composition sets and datasets ds636 and ds62. See [HPx-eos and THERMOCALC downloads](https://hpxeosandthermocalc.org/downloads/) for the upstream resources.
 - [Primary melts](../src/world/chem/primary.rs) and [crust validation](../tests/world/chem/crust__tests.rs) identify the experimental runs and their source papers. [Process recipes](../src/world/makeup/process/recipes.txt) document the material transformations.
 - The project license covers the project's code. The embedded scientific coefficients and observations retain their source attributions. There has been no independent review of rights in the upstream datasets. No external simulation executable, model weights or research papers are bundled.
+
+## Chemical atlas checks for v0.5.0
+
+The published chemical survey uses seed 22 and 24 km spacing. Across its 24 epochs both `book_ok` and `thermostat_book_ok` stayed true. We checked all 70 surface assays and the names, types, thicknesses and epoch indices of all 177 bed entries against `realm.json`. We also compared the displayed climate readings with the engine's epoch records and every row in the CSV with its source bed. The underground readings use the same per-bed calculation as the surface. These checks cover data export and navigation. They provide no independent measurements of underground chemistry.
+
+A repeat run reproduced the chemical profiles, offline atlas and surface image byte for byte. The realm files agreed after excluding the water solver’s runtime field (`one_water.secs`) in each epoch. The offline chemical atlas was tested at widths from 320 to 1280 pixels in Chromium. The regional atlases for seeds 22 and 41 match the previous release byte for byte. Additional chemical runs at 8 km and 12 km spacing were interrupted before export. The time to generate a survey depends on the seed and can vary significantly between epochs.
 
 ## Validation status for v0.1.0
 
