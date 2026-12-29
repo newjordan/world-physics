@@ -91,6 +91,7 @@ pub(super) fn build(seed: u32, out: &Path) -> Result<(), String> {
     let data = export(&g, &e, &s);
     let history = history::encode(seed, s.seal, stages);
     let html = include_str!("viewer.html")
+        .replace("__RIVER_CODE__", include_str!("rivers.js"))
         .replace("__HISTORY_DATA__", &history)
         .replace("__WORLD_DATA__", &data.replace('<', "\\u003c"));
     atlas::draw(&g, out.join("atlas.png").to_str().ok_or("invalid path")?)?;
@@ -115,7 +116,42 @@ pub(super) fn build(seed: u32, out: &Path) -> Result<(), String> {
 mod tests {
     use super::*;
     use serde_json::Value;
-    use world_physics::world::geology::N;
+    use world_physics::world::geology::{N, Water};
+
+    // Check the atlas conventions used by the offline catchment viewer
+    // against the independent water budget kept by the simulation.
+    #[test]
+    fn river_outlets_account_for_the_saved_water_budget() {
+        for seed in [22, 41] {
+            let s = Settings::lock(seed).unwrap();
+            assert_eq!(s.rules.cell_m, 1000);
+            let marine = |i: usize| index(&COVERS, s.cells[i].cover) <= 2;
+            let (mut rain, mut coast, mut edge) = (0i64, 0i64, 0i64);
+            let mut tributaries = vec![0i64; N];
+            for (i, c) in s.cells.iter().enumerate() {
+                assert_eq!(marine(i), c.water == Water::Sea);
+                if marine(i) {
+                    continue;
+                }
+                rain += i64::from(c.rain);
+                let (x, y) = xy(i);
+                let flow = i64::from(c.river);
+                match s.down(x, y) {
+                    Some((x, y)) if marine(at(x, y)) => coast += flow,
+                    Some((x, y)) => tributaries[at(x, y)] += flow,
+                    None => edge += flow,
+                }
+            }
+            for (i, c) in s.cells.iter().enumerate() {
+                if !marine(i) {
+                    assert!(i64::from(c.rain) + tributaries[i] >= i64::from(c.river));
+                }
+            }
+            let w = s.water;
+            assert_eq!((rain, coast, edge), (w.rain, w.to_sea, w.off_map));
+            assert_eq!(rain - coast - edge, w.drunk + w.lakes + w.pans);
+        }
+    }
 
     #[test]
     fn atlas_matches_the_saved_world() {

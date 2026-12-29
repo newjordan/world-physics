@@ -2,17 +2,25 @@
 
 Build a world from a seed. Follow a river to the sea, find the old volcano underneath a forest or sink a shaft through two kilometres of rock. The landscape grows out of the history of its star, plates, water, ice and living ground.
 
-**[Explore World 22](https://github.com/newjordan/world-physics/releases/download/v0.3.0/world-22.html)** · **[Explore World 41](https://github.com/newjordan/world-physics/releases/download/v0.3.0/world-41.html)**
+**[Explore World 22](https://github.com/newjordan/world-physics/releases/download/v0.4.0/world-22.html)** · **[Explore World 41](https://github.com/newjordan/world-physics/releases/download/v0.4.0/world-41.html)**
 
-Download either atlas and open it in a browser. Everything runs offline. Switch between terrain, land cover, rainfall and rock. Click a cell or choose a landmark, then give it a name. Save your places to a file and load them again when you reopen the same world.
+Download either atlas and open it in a browser. Everything runs offline. Switch between terrain, land cover, rainfall, surface rock, history and rivers. Click a cell or choose a landmark, then give it a name. Save your places to a file and load them again when you reopen the same world.
 
-[![World 22 showing an ice-cut valley with terrain, drainage, annual rain and rock by depth](docs/field-atlas.png)](https://github.com/newjordan/world-physics/releases/download/v0.3.0/world-22.html)
+[![World 22 showing an ice-cut valley with terrain, drainage, annual rain and rock by depth](docs/field-atlas.png)](https://github.com/newjordan/world-physics/releases/download/v0.4.0/world-22.html)
+
+## Which river carries more water?
+
+Open **World 22** and choose **Rivers**. Under **River outlets**, pick the first entry in **Largest catchments**. The river reaches the coast at **182, 84**. The gold area covers 3,652 km² and the river carries an average of 25.92 m³/s.
+
+Now pick the first entry in **Highest outflows**. The river at **60, 136** carries 54.79 m³/s from just 1,391 km². Its catchment gets more rain per square kilometre and a larger share reaches the coast. Follow **Headwaters** and **Step downstream** to see where the two rivers gather their water. Switch to **Land cover** at any stop to see what grows there.
+
+Use **Save catchment** to take the upstream cells, drainage path and annual water balance into your own project. [See the river map and file format](docs/SIMULATOR.md#rivers-and-catchments).
 
 ## When did this place rise above the sea?
 
 Open **World 41**, choose **History** and leave the map on the first landmark, mesa country at **138, 130**. At epoch 3 the ground lay 279 metres below sea level. Step from epoch 13 to 14 to see it rise from 5 metres below to 66 metres above. Today it stands 138 metres above sea level.
 
-Select any other cell to trace its elevation through 24 geological epochs, three glacial stages and the present. The graph follows a fixed map location. The four present-day layers let you return to the same place to inspect its climate, surface rock and drainage.
+Select any other cell to trace its elevation through 24 geological epochs, three glacial stages and the present. The graph follows a fixed map location. The five present-day layers let you return to the same place to inspect its climate, surface rock and drainage.
 
 ## Make your own world
 
@@ -28,7 +36,7 @@ Open `world-22/atlas.html`. Try a different number to change the sky, continent,
 
 | File | What you can do with it |
 |---|---|
-| `atlas.html` | Explore, follow drainage and name places. This single file is shareable. |
+| `atlas.html` | Explore, export catchments and name places. This single file is shareable. |
 | `atlas.png` | Print six maps and two geological sections. [See the World 22 sheet](docs/geology-22.png). |
 | `world.json` | Import land, climate, soils, waterways, rocks and landmarks into your own tools. |
 | `history.json` | Read 28 elevation grids and their sea levels in order. |

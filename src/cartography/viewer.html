@@ -50,7 +50,18 @@ label:has(#water){display:flex;align-items:center;gap:7px}
 #water{min-height:0}
 h2{overflow-wrap:anywhere}
 [hidden]{display:none!important}
-#timeline{margin-bottom:12px}
+#timeline,#riverTools{margin-bottom:12px}
+#key i{box-shadow:inset 0 0 0 1px #102d2b33}
+#riverHint{margin-top:8px}
+#outlets{flex:1;min-width:194px;margin:0}
+#course{font-size:14px;line-height:1.55;margin:0 0 10px}
+#follow{justify-content:flex-start;gap:5px}
+#follow button,#saveBasin{font-size:13px}
+#balance{display:flex;height:11px;background:#cba364;border-radius:3px;overflow:hidden;margin:14px 0 6px}
+#share{background:#086977}
+#fractions{font-size:13px;color:var(--ink);gap:4px}
+#riverFacts p{margin:8px 0 0}
+#saveBasin{margin-top:11px}
 #timeline button{width:46px}
 #time{min-width:40px;flex:1;accent-color:var(--accent)}
 #timeLabel{font:21px Georgia,serif}
@@ -70,7 +81,8 @@ button:disabled{cursor:default;opacity:.48}
 <header><div><small>World Physics &nbsp; / &nbsp; Regional atlas</small><h1 id="heading"></h1></div><div id="planet"></div></header>
 <article>
 <div>
-<nav aria-label="Map layer"><button aria-pressed="true">Terrain</button><button aria-pressed="false">Land cover</button><button aria-pressed="false">Rainfall</button><button aria-pressed="false">Surface rock</button><button aria-pressed="false">History</button></nav>
+<nav aria-label="Map layer"><button aria-pressed="true">Terrain</button><button aria-pressed="false">Land cover</button><button aria-pressed="false">Rainfall</button><button aria-pressed="false">Surface rock</button><button aria-pressed="false">History</button><button aria-pressed="false">Rivers</button></nav>
+<div hidden id="riverTools" class="row"><label for="outlets">River outlets</label><select id="outlets"></select></div>
 <div hidden id="timeline">
 <div class="row"><output id="timeLabel" for="time"></output><span id="frameCount"></span></div>
 <div class="row">
@@ -83,6 +95,11 @@ button:disabled{cursor:default;opacity:.48}
 <div id="key"></div>
 <div class="row"><label id="trace"><input id="water" type="checkbox" checked> Trace drainage</label><span id="scale"></span></div>
 <p id="normalHint">Select a cell or use the arrow keys. Hold Shift to move ten cells. The pale line follows drainage from your selection.</p>
+<div id="riverHint" hidden>
+<p id="course" aria-live="polite"></p>
+<div class="row" id="follow"><button id="source">Headwaters</button><button id="nextCell">Step downstream</button><button id="mouth">Outlet</button></div>
+<p>Choose a river outlet or select land to see everything that drains to it. The pale line follows the longest drainage path through your selection. Parts of it can run dry.</p>
+</div>
 <p id="historyHint" hidden>Explore the same coordinates across 24 epochs, three glacial stages and today. Steps span unequal periods. Glacial dates are in thousands of years ago (ka). Blue marks ground below the sea level of that stage.</p>
 </div>
 <aside>
@@ -90,6 +107,14 @@ button:disabled{cursor:default;opacity:.48}
 <section aria-live="polite">
 <div class="row"><small id="notesLabel">Field notes</small><span id="coordinates"></span></div>
 <h2 id="name"></h2><div id="detail"></div><dl id="facts"></dl>
+</section>
+<section id="riverFacts" hidden>
+<small>Annual water balance</small>
+<div id="balance" aria-hidden="true"><div id="share"></div></div>
+<div id="fractions" class="row"><span id="flowShare"></span><span id="airShare"></span></div>
+<dl id="volumes"></dl>
+<p>Volumes in millions of cubic metres per year. The model returns water to the air through evaporation and transpiration.</p>
+<button id="saveBasin">Save catchment</button>
 </section>
 <section id="profile" hidden>
 <small>Elevation through time</small>
@@ -119,15 +144,39 @@ button:disabled{cursor:default;opacity:.48}
 </main>
 <script id="stages" type="application/json">__HISTORY_DATA__</script>
 <script id="world" type="application/json">__WORLD_DATA__</script>
+<script>__RIVER_CODE__</script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
 const world=JSON.parse($("world").textContent);
 const {stages}=JSON.parse($("stages").textContent);
-const HISTORY=4;
+const HISTORY=4,RIVERS=5;
 const slider=$("time");
 slider.max=stages.length-1;
 const {cells,width:W,height:H,planet,markers,rocks}=world;
+const rivers=riverNetwork(world), outlets=$("outlets");
+// Same reference year as ecology and the landmark finder.
+const secondsPerYear=31557600;
+const discharge=flow=>flow*1000/secondsPerYear;
+const coordinates=i=>i%W+", "+Math.floor(i/W);
+const rate=flow=>(flow>0&&discharge(flow)<.01?"<0.01":discharge(flow).toFixed(2))+" m³/s";
+const area=i=>(rivers.size[i]*world.cell_m**2/1e6).toLocaleString()+" km²";
+let basin=null;
+outlets.add(new Option("Choose a catchment…",""));
+for(const [label,measure,unit] of [
+ ["Largest catchments",i=>rivers.size[i],area],
+ ["Highest outflows",i=>cells[i][5],i=>rate(cells[i][5])]
+]){
+ const group=document.createElement("optgroup");group.label=label;
+ const ranked=rivers.outlets.filter(i=>measure(i)>0).sort((a,b)=>measure(b)-measure(a));
+ for(const i of ranked.slice(0,8)){
+  const exit=cells[i][6]===null?"Map edge":"Coast";
+  group.append(new Option(exit+" · "+coordinates(i)+" · "+unit(i),String(i)));
+ }
+ if(group.children.length)outlets.append(group);
+}
+outlets.disabled=outlets.length===1;
+outlets.onchange=()=>{if(outlets.value!=="")select(Number(outlets.value))};
 const map=$("map"),ctx=map.getContext("2d"),S=5,tiles=document.createElement("canvas");
 tiles.width=W;tiles.height=H;map.width=W*S;map.height=H*S;
 const paint=tiles.getContext("2d"),raster=paint.createImageData(W,H);
@@ -149,6 +198,7 @@ for (const [type,name] of [["landmark","Natural landmarks"],["gem","Gems"],["lod
  if(group.children.length)jump.append(group);
 }
 const covers=["153751","276887","549c9a","488eab","d0bdaa","f2f5ed","a09a8b","627964","748c6c","b2a88e","486855","c3b673","ddba7b","959659","78904f","3d7551","165744","b7ac5c","799052","235339"].map(h=>[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)));
+const basinInk=[246,194,91],riverInk=[13,91,126],channelInk=[245,255,249];
 const sea=[22,54,76], shelf=[69,146,162], plains=[132,161,103], hills=[181,151,104], peaks=[238,231,211], dry=[225,195,137], wet=[15,97,106];
 function blend(a,b,t){t=cap(t,1);return a.map((v,k)=>v*(1-t)+b[k]*t)}
 function drawTerrain(){
@@ -178,6 +228,10 @@ function drawTerrain(){
   else if(layer===1){color=covers[cover];used.add(cover)}
   else if(cover<=2)color=blend(shelf,sea,0.12-z/1500);
   else if(cover===3)color=covers[3];
+  else if(layer===RIVERS) {
+   color=blend([168,192,167],[244,239,216],z/1750);
+   shade=relief;
+  }
   else if(layer===2)color=blend(dry,wet,rain/1800);
   else{
    const base=blend(dry,plains,rain/850);
@@ -190,6 +244,7 @@ function drawTerrain(){
  paint.putImageData(raster,0,0);
  const keys=past?[[sea,"Below sea level"],[plains,"0 m"],[hills,"1,100 m"],[peaks,"2,400+ m"]]:
  layer===0?[[sea,"Sea"],[plains,"Lowlands"],[hills,"Uplands"],[peaks,"Peaks"]]:
+ layer===RIVERS?[[sea,"Sea"],[covers[3],"Lake"],[riverInk,"River ≥ 1 m³/s"],[basinInk,"Catchment"],[channelInk,"Drainage path"]]:
  layer===2?[[dry,"0 mm"],[blend(dry,wet,.5),"900 mm"],[wet,"1,800+ mm / year"]]:
  [...used].sort((a,b)=>a-b).map(k=>layer===1?[covers[k],world.cover[k]]:[rocks[k].color,rocks[k].name]);
  $("key").replaceChildren();
@@ -198,14 +253,40 @@ function drawTerrain(){
  }
 }
 const point=i=>[(i%W+.5)*S,(Math.floor(i/W)+.5)*S];
+// Draw wider lines for larger annual outflows. The colored reach ends
+// at the first sea cell. No river ever continues across the ocean floor.
+function drawRivers(){
+ ctx.save();
+ if(basin){
+  ctx.fillStyle=rgb(basinInk);ctx.globalAlpha=.78;
+  for(const i of basin.cell_indices)ctx.fillRect(i%W*S,Math.floor(i/W)*S,S,S);
+  ctx.globalAlpha=1;
+ }
+ ctx.lineCap="round";ctx.lineJoin="round";
+ ctx.strokeStyle=rgb(riverInk);
+ for(const [lo,hi,width] of [[1,5,2],[5,20,3.5],[20,Infinity,5]]){
+  ctx.beginPath();
+  for(let i=0;i<cells.length;i++){
+   const flow=discharge(cells[i][5]),j=cells[i][6];
+   if(flow<lo||flow>=hi||rivers.marine[i])continue;
+   const [x,y]=point(i);
+   ctx.moveTo(x,y);
+   if(j===null)ctx.lineTo(x,y);else ctx.lineTo(...point(j));
+  }
+  ctx.lineWidth=width;ctx.stroke();
+ }
+ ctx.restore();
+}
 function drawSelection(){
  ctx.imageSmoothingEnabled=false;ctx.drawImage(tiles,0,0,map.width,map.height);
- if(layer!==HISTORY&&$("water").checked){
-  const seen=new Set();ctx.beginPath();
-  for(let j=selected;j!==null&&!seen.has(j);j=cells[j][6]){
-   seen.add(j);ctx.lineTo(...point(j));
-  }
-  ctx.lineWidth=5;ctx.strokeStyle="#174e62";ctx.stroke();ctx.lineWidth=2.5;ctx.strokeStyle="#bdfaff";ctx.stroke();
+ if(layer===RIVERS)drawRivers();
+ if(basin||(layer!==HISTORY&&layer!==RIVERS&&$("water").checked)){
+  ctx.save();ctx.lineJoin="round";ctx.lineCap="round";ctx.beginPath();
+  const path=basin?basin.course_indices:rivers.downstream(selected);
+  for(const j of path)ctx.lineTo(...point(j));
+  ctx.lineWidth=basin?7:5;ctx.strokeStyle="#174e62";ctx.stroke();
+  ctx.lineWidth=basin?3.5:2.5;ctx.strokeStyle=basin?rgb(channelInk):"#bdfaff";ctx.stroke();
+  ctx.restore();
  }
  for(const [i,label] of saved){
   const [x,y]=point(i);ctx.font="bold 18px system-ui";ctx.textAlign=x>map.width/2?"right":"left";
@@ -244,20 +325,55 @@ function stageFacts(i){
  plotHistory(i);
  return [["Elevation",z+" m"],["Sea vs. today",(sea>0?"+":"")+sea+" m"],["Elevation today",cells[i][0]+" m"]];
 }
+function table(id,rows){
+ const list=$(id);list.replaceChildren();
+ for(const [key,value] of rows){
+  const term=document.createElement("dt"),data=document.createElement("dd");
+  term.textContent=key;data.textContent=value;list.append(term,data);
+ }
+}
+function riverFacts(i){
+ const b=basin;
+ $("follow").hidden=!b;
+ if(outlets.value!==String(i))outlets.value=Array.from(outlets.options).some(o=>o.value===String(i))?String(i):"";
+ if(!b){
+  $("course").textContent="This is open sea. Select land or a lake to trace a catchment.";
+  return [["Seabed elevation",cells[i][0]+" m"]];
+ }
+ const rain=b.rain_thousand_m3_year,flow=b.outflow_thousand_m3_year;
+ const share=rain?100*flow/rain:0;
+ $("share").style.width=share+"%";
+ $("flowShare").textContent=rain?share.toFixed(1)+"% outflow":"No rainfall";
+ $("airShare").textContent=rain?(100-share).toFixed(1)+"% to air":"";
+ const volume=v=>(v/1000).toLocaleString(undefined,{minimumFractionDigits:3,maximumFractionDigits:3});
+ table("volumes",[["Rain",volume(rain)],["Outflow",volume(flow)],["To air",volume(b.to_air_thousand_m3_year)]]);
+ const km=m=>(m/1000).toFixed(1)+" km";
+ const end=b.exit==="sea"?"coast":"map edge";
+ const from=b.upstream_m?km(b.upstream_m)+" from the headwaters at "+coordinates(b.course_indices[0]):"Headwaters here";
+ const to=b.downstream_m?km(b.downstream_m)+" to the "+end+" at "+coordinates(b.outlet):"Outlet here at the "+end;
+ $("course").textContent=from+" · "+to;
+ $("source").disabled=b.upstream_m===0;
+ $("mouth").disabled=$("nextCell").disabled=b.outlet===i;
+ return [["Elevation",cells[i][0]+" m"],["Catchment area",area(i)],
+  ["Mean annual rain",Math.round(rain/b.area_km2).toLocaleString()+" mm"],["Outflow here",rate(flow)]];
+}
+$("source").onclick=()=>select(basin.course_indices[0]);
+$("nextCell").onclick=()=>select(cells[selected][6]);
+$("mouth").onclick=()=>select(basin.outlet);
+$("saveBasin").onclick=()=>downloadJSON("catchment-"+world.seed+"-"+selected+".json",basin);
 function select(i,keepDraft=false){
  selected=i;
+ basin=layer===RIVERS?rivers.catchment(i):null;
+ $("riverFacts").hidden=!basin;
  const [z,t,rain,soilDepth,growth,flow,,cover,soil,province,rock]=cells[i];
  const found=markers.filter(m=>at(m)===i);
  jump.value=found.length?String(i):"";
- $("coordinates").textContent=(i%W)+", "+Math.floor(i/W);
+ $("coordinates").textContent=coordinates(i);
  $("name").textContent=saved.get(i)||title(found[0]?.name||world.cover[cover]);
  $("detail").textContent=world.provinces[province]+" · "+world.cover[cover];
- $("facts").replaceChildren();
- const facts=[["Elevation",z+" m"],["Mean temperature",(t/10).toFixed(1)+" °C"],["Annual rain",rain+" mm"],["Soil",world.soil[soil]+" · "+soilDepth+" cm"],["Annual growth",growth+" g/m²"],["Outflow",(flow/31557.6).toFixed(2)+" m³/s"]];
+ const facts=[["Elevation",z+" m"],["Mean temperature",(t/10).toFixed(1)+" °C"],["Annual rain",rain+" mm"],["Soil",world.soil[soil]+" · "+soilDepth+" cm"],["Annual growth",growth+" g/m²"],["Outflow",rate(flow)]];
  for(const m of found)if(m.fall_m>0)facts.push(["Nearby drop",m.fall_m+" m"]);
- for(const [key,value] of (layer===HISTORY?stageFacts(i):facts)){
-  const term=document.createElement("dt"),data=document.createElement("dd");term.textContent=key;data.textContent=value;$("facts").append(term,data);
- }
+ table("facts",layer===HISTORY?stageFacts(i):layer===RIVERS?riverFacts(i):facts);
  $("strata").replaceChildren();
  rock.forEach((id,k)=>{
   const row=document.createElement("div"),depth=document.createElement("span"),sample=document.createElement("span"),swatch=document.createElement("i");
@@ -272,10 +388,11 @@ function select(i,keepDraft=false){
 const buttons=[...document.querySelectorAll("nav button")];
 buttons.forEach((button,k)=>button.onclick=()=>{
  layer=k;buttons.forEach((b,n)=>b.setAttribute("aria-pressed",String(k===n)));
- const past=layer===HISTORY;
+ const past=layer===HISTORY,drainage=layer===RIVERS;
  for(const id of ["profile","timeline","historyHint"])$(id).hidden=!past;
- for(const id of ["bedrock","trace","normalHint"])$(id).hidden=past;
- $("notesLabel").textContent=past?"Elevation record":"Field notes";
+ for(const id of ["riverTools","riverHint"])$(id).hidden=!drainage;
+ for(const id of ["bedrock","trace","normalHint"])$(id).hidden=past||drainage;
+ $("notesLabel").textContent=past?"Elevation record":drainage?"Drainage":"Field notes";
  $("jumpLabel").textContent=past?"Present-day landmarks":"Go to a landmark or deposit";
  drawTerrain();select(selected,true);
 });
@@ -324,10 +441,13 @@ $("load").onchange=async e=>{
 };
 $("download").onclick=()=>{
  const places=Array.from(saved,([i,name])=>({name,x:i%W,y:Math.floor(i/W)}));
- const a=document.createElement("a");
- a.href=URL.createObjectURL(new Blob([JSON.stringify({seed:world.seed,seal:world.seal,places},null,2)],{type:"application/json"}));
- a.download="places-"+world.seed+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ downloadJSON("places-"+world.seed+".json",{seed:world.seed,seal:world.seal,places});
 };
+function downloadJSON(filename,data){
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+ a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
 drawTerrain();select(selected,true);
 </script>
 </html>

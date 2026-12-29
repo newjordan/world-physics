@@ -19,6 +19,8 @@ cargo run --locked --release -- build 22 sample-22
 
 Open the generated atlas. Verify that the layers switch, navigation changes the selected cell and saved names reload on this world. Repeat with another seed and check that an unrelated places file is refused. The exporter test compares every cell with the locked binary. In History, use the slider and the arrow buttons, switch coordinates and compare the final stage with the current elevation. Check that returning to Terrain restores the drainage option and rock samples.
 
+The **Rivers** layer uses the locked drainage graph and climate. With Node installed, run `node --test tests/rivers.cjs` to check its catchment calculations. Pass one or more exports with `node tests/rivers.cjs sample-22/world.json` to compare every catchment with a separate walk downstream. No Node installation is needed to build or open the atlas. In World 22, compare the first outlets by area and outflow. Save each catchment and check that its annual rain equals outflow plus water returned to the air. Check that a sea cell has no catchment and that the outlet at 149, 0 in World 41 drains off the map. The Rust tests compare the atlas conventions with the simulation's annual totals for both worlds.
+
 The broader Rust suite contains long research experiments. See [the validation record](docs/SIMULATOR.md) before interpreting a failure. Retain numerical thresholds and report changes to outcomes. Some ignored experiments create large files.
 
 Keep generated working directories out of commits. Small reviewed examples belong under `docs/`. Work on model clients, missions and scores in [Planet Evals](https://github.com/newjordan/planet-evals).

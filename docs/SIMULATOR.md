@@ -26,6 +26,42 @@ fn main() {
 
 The landmark finder uses local relief, ice erosion, stream flow, rock and climate. Gem sites and the fantasy lodes inherited from Delve are listed separately in the viewer. Lode names are fictional world-building elements.
 
+## Rivers and catchments
+
+![World 41 showing the 7,484 square kilometre catchment draining to the northern coast at 205, 20](rivers-41.png)
+
+Choose **Rivers** and select a land or inland water cell. The [river explorer](../src/cartography/rivers.js) works backwards from the selected cell along the saved drainage links. Gold marks the entire upstream area, including the cell itself. A lake bed can rise along the route because water drains over the filled surface. Blue lines show reaches with mean outflow of at least 1 m³/s. Wider lines mark reaches at 5 and 20 m³/s.
+
+The pale path starts at the most distant upstream cell measured along those links, passes through the selection and ends at the last cell before the sea or the edge of the map. Distances run between cell centres, with a diagonal worth √2 times a straight step. A drainage path can include dry cells. The viewer stops at the coast even where the underlying terrain model continues to route across the seabed. Rivers reaching the same sea cell keep separate catchments.
+
+The annual water balance sums rain over all upstream cells and subtracts the outflow of the **selected cell**. The remainder is water returned to the air across that catchment, including evaporation from lakes and pans. Summing every cell's outflow would count water repeatedly along its path. On the current 1 km² grid, a millimetre of rain adds 1,000 m³. Mean flow uses the same 31,557,600-second reference year as the ecology model, independent of the planet's orbital period. These annual means do not predict seasonal flow or navigability.
+
+**Save catchment** writes a `world-physics-catchment-1` JSON file. Match its seed, seal and grid with `world.json`. Each index uses the same row-major numbering as the atlas.
+
+| Field | Meaning |
+|---|---|
+| `selected`, `outlet`, `exit` | The cell being inspected, the final inland cell and its destination (`sea` or `map_edge`). |
+| `cell_indices`, `area_km2` | All cells draining through the selection, including the selection, and their total area. |
+| `course_indices` | The ordered route from the farthest headwater through the selection to the outlet. Cells beyond the selection lie outside its catchment. |
+| `upstream_m`, `downstream_m` | Distances from the headwater to the selection and from there to the outlet, rounded to metres. |
+| `rain_thousand_m3_year`, `outflow_thousand_m3_year`, `to_air_thousand_m3_year` | Annual volumes in thousands of cubic metres. The viewer divides by 1,000 for its display in millions. |
+
+To count the habitats in World 22's largest catchment, save it into the directory containing the matching `world.json`. Run this Python snippet there.
+
+```python
+from collections import Counter
+import json
+from pathlib import Path
+
+world = json.loads(Path("world.json").read_text())
+basin = json.loads(Path("catchment-22-20342.json").read_text())
+assert all(world[k] == basin[k] for k in ("seed", "seal", "width", "height", "cell_m"))
+cover = world["fields"].index("cover")
+habitats = Counter(world["cover"][world["cells"][i][cover]] for i in basin["cell_indices"])
+print(habitats.most_common(3))
+# [('scrub', 1309), ('forest', 1298), ('open woodland', 657)]
+```
+
 ## Elevation history
 
 The [history exporter](../src/cartography/history.rs) observes the simulation for the chosen seed and geological roll. It records 24 tectonic epochs, three glacial stages and the settled world after the final silt deposits and sea-level adjustment. The atlas embeds the same stages as `history.json`, so it works offline.
