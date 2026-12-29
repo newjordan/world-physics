@@ -77,6 +77,7 @@ writeFileSync(
     width: atlas.width,
     height: atlas.height,
     cover: atlas.cover,
+    features: atlas.features,
     rocks: atlas.rocks.map((r) => r.name),
     cells,
   }),

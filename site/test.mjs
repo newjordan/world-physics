@@ -58,14 +58,31 @@ await withBrowser(async (browser, base) => {
     assert.match(await page.locator("#globe img").getAttribute("src"), /cutaway/);
     await page.locator("#biome:enabled").waitFor();
     assert.equal(await page.locator("#biome option").count(), new Set(sample.cells.map((c) => c[4])).size);
-    await page.locator("#biome").selectOption({ label: "forest" });
     const request = async () => JSON.parse(await page.locator("#request").innerText());
+    const mode = page.locator("#sample");
+    for (const feature of ["dry_cave", "flooded_cave"]) {
+      await mode.selectOption(feature);
+      assert.deepEqual(await request(), {
+        op: "slice",
+        biome: "scrub",
+        feature,
+        near: [120, 88],
+        out: feature + "-120-88",
+      });
+    }
+    await mode.selectOption("probe");
+    assert.deepEqual(await request(), { op: "probe", points_m: [[120500, 88500]] });
+    await page.locator("#biome").selectOption({ label: "forest" });
+    assert.deepEqual((await request()).near, [117, 92]);
+    await mode.selectOption("river");
+    assert.deepEqual((await request()).near, [111, 91]);
     const chosen = await request();
     assert.equal(chosen.biome, "forest");
     const [x, y] = chosen.near;
     assert.equal(sample.cover[sample.cells[y * sample.width + x][4]], "forest");
     await page.locator("#region-map").press("ArrowRight");
     assert.deepEqual((await request()).near, [x + 1, y]);
+    assert.equal((await request()).feature, undefined);
     await page.locator('[data-copy="request"]').click();
     const copied = await page.evaluate(() => window.copied || getSelection().toString());
     assert.deepEqual(JSON.parse(copied), await request());
@@ -89,6 +106,7 @@ await withBrowser(async (browser, base) => {
       // A local map replaces only the region. No file contents leave the browser.
       const local = {
         ...sample,
+        features: undefined,
         format: "world-physics-atlas-1",
         seed: 41,
         cell_m: 1000,
@@ -103,6 +121,9 @@ await withBrowser(async (browser, base) => {
       await page.locator("#restore").waitFor();
       assert.match(await page.locator("#session").innerText(), /world-41/);
       assert.ok(await page.locator("#atlas").isHidden());
+      assert.ok(await mode.locator('option[value="dry_cave"]').isDisabled());
+      await mode.selectOption("probe");
+      assert.equal((await request()).op, "probe");
       await page.locator("#restore").click();
       await page
         .locator("#local")
@@ -110,13 +131,16 @@ await withBrowser(async (browser, base) => {
       await page.getByText(/previous map/).waitFor();
     }
     const cell = (await request()).near;
+    if (width === 1440) await mode.selectOption("flooded_cave");
+    if (width === 390) await mode.selectOption("probe");
+    const linked = await request();
     await page.locator("#atlas").click();
     await page.locator("#requests summary").click();
     const input = await page.locator("#agentLines").inputValue();
-    assert.deepEqual(
-      input.split("\n").map((line) => JSON.parse(line).cell),
-      [cell, cell],
-    );
+    const [inspect, action] = input.split("\n").map((line) => JSON.parse(line));
+    assert.deepEqual(inspect, { op: "inspect", cell });
+    if (linked.feature || linked.op === "probe") assert.deepEqual(action, linked);
+    else assert.deepEqual(action.cell, cell);
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       page.locator("#saveRequests").click(),

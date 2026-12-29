@@ -89,7 +89,7 @@ fn export(g: &Geology, e: &Ecology, s: &Settings) -> String {
         "rocks":rocks, "depths_m":depths, "cover":COVERS.map(|v|v.name()), "soil":SOILS.map(|v|v.name()),
         "provinces":PROVINCES.map(|v|v.name()), "markers":markers,
         "fields":["height_m","temperature_tenths_c","rain_mm_year","soil_depth_cm","growth_g_m2_year","outflow_thousand_m3_year","downstream","cover","soil","province","rock_by_depth"],
-        "cells":cells
+        "cells":cells, "features":asset::sites::atlas_features(s)
     }).to_string()
 }
 

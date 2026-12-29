@@ -6,7 +6,7 @@
 
 **World Physics is an open-source procedural voxel planet simulator.** Give it a seed to generate a globe, a planetary interior and a detailed region. Trace the path of rain to the sea, look for flooded passages or sample the rock beneath a biome. Bring your own art, game objects and rules.
 
-[Try World 22 in your browser](https://newjordan.github.io/world-physics/). Turn the globe, switch to **Cutaway**, or press **Region** to locate the detailed map. Select a cell to copy a request for the simulator. The browser can also read your own `world.json` locally.
+[Try World 22 in your browser](https://newjordan.github.io/world-physics/). Turn the globe, switch to **Cutaway**, or press **Region** to locate the detailed map. Choose a biome and jump to the nearest river, dry cave or flooded passage. Copy the request for the simulator. The browser can also read your own `world.json` locally.
 
 ## Build your own planet
 
@@ -38,7 +38,7 @@ target/release/world-physics agent world-22 <<'JSON'
 JSON
 ```
 
-Open `world-22/bank/locator.png` to see the site on the map. **`context.json`** connects the slice to the world seal, globe coordinates, adjacent biomes, water flow, cave passages and local rock composition. The raw blocks and terrain meshes have no placed scenery.
+Open `world-22/bank/locator.png` to see the site on the map. **`context.json`** connects the slice to the world seal, globe coordinates, adjacent biomes, water flow, cave passages and local rock composition. The raw blocks and terrain meshes have no placed scenery. [Join neighbouring slices](docs/AGENT.md#join-adjacent-slices) to extend the same grid.
 
 The [agent guide](docs/AGENT.md) covers every operation, units and error handling. The [Python example](examples/agent.py) keeps a session open and calls `slice` with a biome of your choice. No model provider, server or API key is required.
 
@@ -50,6 +50,7 @@ The [agent guide](docs/AGENT.md) covers every operation, units and error handlin
 | How much water could be diverted? | [Compare annual irrigation scenarios](docs/AGENT.md#water-and-irrigation) against the available flow and local water demand. |
 | What lies below the surface? | [Find a cave](docs/AGENT.md#caves-and-rock) and inspect the wet and dry intervals in a column. |
 | How does the chemistry change with depth? | [Explore a chemical survey](https://newjordan.github.io/world-physics/chemistry-22-24.html), [read a core with an agent](docs/AGENT.md#query-a-chemical-survey) or [run a survey](docs/CHEMISTRY.md). The survey has its own grid and history. |
+| Where could I place my own objects? | [Probe the ground](docs/AGENT.md#sample-terrain-for-your-own-objects) for solid support, surface direction, open water and cave mouths. |
 | Can I use my own renderer or engine? | Read the [voxel format](docs/VOXELS.md), [height fields](docs/SURFACES.md), [planet coordinates](docs/PLANETS.md) or [Godot loader](integrations/godot/README.md). |
 
 The models use different scales and approximations. [Simulation notes](docs/SIMULATOR.md) explain what the results mean, cite the research and describe validation limits.

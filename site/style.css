@@ -784,6 +784,19 @@ select {
   background: #fff9;
   cursor: pointer;
 }
+.site-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.site-controls select {
+  font-weight: 450;
+}
+@media (max-width: 420px) {
+  .site-controls {
+    grid-template-columns: 1fr;
+  }
+}
 #readings {
   margin: 16px 0 22px;
 }

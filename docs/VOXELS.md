@@ -54,7 +54,7 @@ def sample(x, y, z):
 print(sample(n // 2, n // 2, 0))
 ```
 
-The `world-physics-voxel-1` manifest records a seed and world seal. Match both to `world.json` before using regional climate or soil data with a tile. `origin_m` gives the lower north-west corner as east, south and elevation. Horizontal metres start at the north-west map edge. The elevation datum is today's sea level. The requested cell may be offset from the tile centre at the map edge.
+The `world-physics-voxel-1` manifest records a seed and world seal. Match both to `world.json` before using regional climate or soil data with a tile. `origin_m` gives the lower north-west corner as east, south and elevation. Horizontal metres start at the north-west map edge. The elevation datum is today's sea level. The requested cell may be offset from the tile centre at the map edge. `anchor_m` records its sample position in east and south metres. With an [explicit origin](AGENT.md#join-adjacent-slices) the anchor is the exact horizontal midpoint, which can lie anywhere inside `requested_cell`.
 
 | File | Coordinate mapping from grid indices x, y, z |
 |---|---|

@@ -1,4 +1,4 @@
-"""Make an editable Godot project and ZIP from a voxel tile or a landscape pack."""
+"""Make an editable Godot project and ZIP from one or more voxel slices."""
 
 import argparse
 import json
@@ -63,6 +63,7 @@ def sources(source):
             context = json.loads((folder / "context.json").read_bytes())
             if (context["world"]["seal"] != info["seal"]
                     or context["anchor"]["cell"] != info["requested_cell"]
+                    or context.get("anchor_m") != info.get("anchor_m")
                     or context["min_m"] != info["origin_m"]
                     or context["side"] != n or context["step_m"] != info["step_m"]):
                 raise ValueError(f"Slice context does not match {folder}")
@@ -97,7 +98,7 @@ def build(source, destination):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", type=Path, help="Tile or unpacked landscape pack")
+    parser.add_argument("source", type=Path, help="Slice directory or world folder containing slices")
     parser.add_argument("destination", type=Path, help="New project directory")
     args = parser.parse_args()
     try:

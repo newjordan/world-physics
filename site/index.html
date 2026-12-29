@@ -124,8 +124,8 @@
           <div class="eyebrow"><i></i><span id="map-title">World 22</span> / 240 × 176 km</div>
           <h2>Where would you start?</h2>
           <p class="lead">
-            Choose a biome or point to a cell on the map. The simulator can cut a voxel volume there and
-            keep its address, neighbours and rock layers.
+            Pick a biome, then locate a river or cave within it. Click any cell to inspect the ground or
+            request a voxel slice with its surroundings.
           </p>
           <div class="workspace requires-js">
             <div>
@@ -148,18 +148,34 @@
               </div>
             </div>
             <div class="inspector">
-              <label for="biome">Biome</label>
-              <select id="biome" disabled>
-                <option>Loading map…</option>
-              </select>
+              <div class="site-controls">
+                <label
+                  >Biome
+                  <select id="biome" disabled>
+                    <option>Loading map…</option>
+                  </select>
+                </label>
+                <label
+                  >Sample
+                  <select id="sample" disabled>
+                    <option value="">Terrain</option>
+                    <option value="river">River</option>
+                    <option value="dry_cave">Dry cave</option>
+                    <option value="flooded_cave">Flooded cave</option>
+                    <option value="probe">Ground probe</option>
+                  </select>
+                </label>
+              </div>
               <dl id="readings" aria-live="polite"></dl>
               <div class="command">
                 <div><span>Agent request</span><button data-copy="request">Copy JSON</button></div>
                 <pre id="request"></pre>
               </div>
               <small
-                >Send this to <code id="session">target/release/world-physics agent world-22</code>. The slice contains
-                terrain and material data. Add your own objects in your engine.</small
+                >Send this to <code id="session">target/release/world-physics agent world-22</code>.
+                <span id="sample-note"
+                  >The slice contains terrain and material data. Add your own objects in your engine.</span
+                ></small
               >
             </div>
           </div>

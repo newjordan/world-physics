@@ -99,6 +99,77 @@ class AgentTest(unittest.TestCase):
             path.write_text(json.dumps(data))
             self.assertFalse(session(path, [{"op": "survey"}])[0]["ok"])
 
+    def test_adjacent_volumes_and_probes(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch) / "world"
+            base = {"op": "slice", "side": 32, "step_m": 1, "surface": True}
+            west = dict(base, cell=[120, 88], bottom_m=53, out="west")
+            east = dict(base, origin_m=[120516, 88484, 53], out="east")
+            whole = dict(base, origin_m=[120484, 88484, 53], side=64, out="whole")
+            # Cross the join through a flooded passage, at exact voxel centres.
+            transect = [[120484.5 + x, 88500.5, 68.5] for x in range(64)]
+            points = [[120500, 88500], [120500, 88500, 68.5], [111500, 89500],
+                      [0, 0], [239999.9, 175999.9], [120500.5, 88500.5, 87.5]]
+            invalid = [
+                dict(east, origin_m=corner, out="bad")
+                for corner in [[-1, 0, 0], [239969, 0, 0], [0, 175969, 0],
+                               [2147483647, 0, 0], [1, 1, -6001], [1, 1, 12001]]
+            ] + [
+                dict(east, out="bad", **extra)
+                for extra in [dict(cell=[0, 0]), dict(biome="forest"), dict(near=[5, 4]),
+                              dict(feature="river"), dict(bottom_m=53)]
+            ] + [
+                {"op": "probe", "points_m": batch}
+                for batch in [[], [[0]], [[0, 0, 0, 0]], [[0, 0], [240000, 0]],
+                              [[-0.01, 0]], [[0, 176000]], [[1, 1, -1e20]], [[0, 0]] * 1025]
+            ]
+            replies = session(root, [
+                {"op": "create", "seed": 22}, west, east, whole,
+            ] + invalid + [{"op": "probe", "points_m": points + transect}])
+            self.assertTrue(all(not r["ok"] for r in replies[4:-1]))
+            self.assertFalse((root / "bad").exists())
+            info, left, right, full, readings = [
+                r["result"] for r in replies[:4] + replies[-1:]
+            ]
+            self.assertEqual(readings["world"], info["world"])
+            self.assertEqual(left["max_exclusive_m"][0], right["min_m"][0])
+            self.assertEqual(right["min_m"], east["origin_m"])
+            self.assertEqual(right["glb_origin_m"], [120532, 88500, 53])
+            self.assertEqual(right["anchor_m"], [120532, 88500])
+            ctx = json.loads((root / "east/context.json").read_bytes())
+            self.assertEqual(ctx["anchor_m"], right["anchor_m"])
+            self.assertEqual(ctx["anchor"]["column"]["east_m"], 120532)
+            self.assertEqual(ctx["anchor"]["cell"], [120, 88])
+            self.assertEqual(full["min_m"], left["min_m"])
+            # The joined pair must match the same subvolume of a larger export.
+            a, b, large = [(root / name / "blocks.bin").read_bytes()
+                           for name in ("west", "east", "whole")]
+            for z in range(32):
+                for y in range(32):
+                    start = 32 * (y + 32 * z)
+                    big = 64 * (y + 64 * z)
+                    self.assertEqual(a[start:start+32] + b[start:start+32], large[big:big+64])
+            samples = readings["samples"]
+            mouth, water, river, nw, se, rock = samples[:len(points)]
+            self.assertEqual(mouth["point_m"][2], mouth["ground_m"])
+            self.assertFalse(mouth["solid"])
+            self.assertTrue(mouth["in_cave"])
+            self.assertEqual(water["material_id"], 2)
+            self.assertTrue(water["in_cave"])
+            self.assertIsNone(water["recipe_parts_per_thousand"])
+            self.assertEqual(water["water_depth_m"], 0)
+            self.assertGreater(river["water_depth_m"], 0)
+            self.assertEqual(nw["cell"], [0, 0])
+            self.assertEqual(se["cell"], [239, 175])
+            self.assertEqual(rock["material"], "chalk")
+            self.assertEqual(sum(rock["recipe_parts_per_thousand"].values()), 1000)
+            for sample in samples:
+                self.assertAlmostEqual(sum(v*v for v in sample["ground_normal"]), 1)
+                self.assertGreater(sample["ground_normal"][2], 0)
+            k = 64 * (16 + 64 * 15)
+            self.assertEqual([p["material_id"] for p in samples[len(points):]],
+                             list(large[k:k+64]))
+
     def test_region(self):
         with tempfile.TemporaryDirectory() as scratch:
             root = Path(scratch) / "world"
@@ -115,6 +186,14 @@ class AgentTest(unittest.TestCase):
             world, river, forest, cave, flow, scenario = [r["result"] for r in first]
             atlas = json.loads((root / "world.json").read_bytes())
             self.assertEqual(sum(world["biome_cells"].values()), 240 * 176)
+            self.assertEqual(world["feature_cells"]["forest"]["river"], river["total"])
+            self.assertEqual(world["feature_cells"].keys(), world["biome_cells"].keys())
+            for name, features in world["feature_cells"].items():
+                self.assertLessEqual(features["cave"], world["biome_cells"][name])
+                self.assertLessEqual(max(features["dry_cave"], features["flooded_cave"]),
+                                     features["cave"])
+                self.assertGreaterEqual(features["dry_cave"] + features["flooded_cave"],
+                                        features["cave"])
             self.assertEqual(world["world"]["seal"], atlas["seal"])
             self.assertEqual(river["matches"][0]["biome"], "forest")
             self.assertGreaterEqual(river["matches"][0]["outflow_thousand_m3_year"], 30000)
@@ -129,6 +208,25 @@ class AgentTest(unittest.TestCase):
             self.assertTrue(ctx["anchor"]["column"]["cave_intervals"])
             self.assertTrue((root / "first/surface.glb").exists())
             self.assertEqual(forest["biome"], "forest")
+            # Two passages at the same map coordinate require different vertical windows.
+            passages = session(root, [
+                {"op": "find", "feature": "dry_cave", "limit": 1},
+                {"op": "find", "feature": "flooded_cave", "limit": 1},
+                {"op": "slice", "feature": "dry_cave", "out": "dry", "side": 32},
+                {"op": "slice", "feature": "flooded_cave", "out": "wet", "side": 32},
+            ])
+            for i, wet in enumerate([False, True]):
+                info = passages[i]["result"]["matches"][0]
+                section = passages[i + 2]["result"]
+                self.assertEqual(info["cell"], [120, 88])
+                self.assertEqual(info["cell"], section["cell"])
+                self.assertEqual(info["passage"]["flooded"], wet)
+                x, y, z = info["passage"]["point_m"]
+                self.assertEqual([x, y], section["anchor_m"])
+                self.assertLessEqual(section["min_m"][2], z)
+                self.assertGreater(section["max_exclusive_m"][2], z)
+                raw = (root / section["out"] / "blocks.bin").read_bytes()
+                self.assertIn(2 if wet else 0, raw)
             # Every available biome must resolve to a real cell in this atlas.
             biomes = list(world["biome_cells"])
             samples = session(root, [

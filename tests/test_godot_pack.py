@@ -66,6 +66,22 @@ class ProjectTests(unittest.TestCase):
         self.pack(self.site, "first", ok=False)
         self.assertEqual(a.read_bytes(), b.read_bytes())
 
+    def test_metre_anchor_must_agree_with_slice_context(self):
+        path = self.site / "tile.json"
+        tile = dict(json.loads(path.read_text()), seal="same-world",
+                    anchor_m=[1216, 3216], origin_m=[1200, 3200, 10])
+        path.write_text(json.dumps(tile))
+        data = dict(world={"seal": tile["seal"]}, anchor={"cell": [1, 3]},
+                    anchor_m=[1217, 3216], min_m=tile["origin_m"], side=16, step_m=2)
+        ctx = self.site / "context.json"
+        ctx.write_text(json.dumps(data))
+        (self.site / "locator.png").write_bytes(b"locator")
+        self.pack(self.site, "wrong-point", ok=False)
+        data["anchor_m"] = tile["anchor_m"]
+        ctx.write_text(json.dumps(data))
+        with ZipFile(self.pack(self.site, "matched")) as archive:
+            self.assertEqual(archive.read("tiles/coastal_outcrop/context.json"), ctx.read_bytes())
+
     def test_incomplete_input_does_not_create_project(self):
         (self.site / "blocks.bin").write_bytes(bytes(2))
         archive = self.pack(self.site, "partial", ok=False)

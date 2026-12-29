@@ -26,14 +26,14 @@ Successful replies carry `ok: true` and a `result` object. Read `result.world.se
 | `help` | None | List examples, units, features and limits. Works before creation. |
 | `create` | `seed` from 0 to 4294967295 | Generate the regional geology, ecology, drainage and history in a new directory. Write `world.bin`, `world.json`, `history.json`, `atlas.html` and `atlas.png`. |
 | `planet` | Optional `face` from 16 to 96, default 32 | Simulate the surrounding globe and interior with this exact region. Save `planet/`, including `planet.json`, `crust.json` and `materials.bin`. Changing face resolution can change the planet. |
-| `biomes` | None | Return the actual biome names and cell counts, map dimensions, seal and number of cave networks. |
+| `biomes` | None | Return biome and feature counts, map dimensions, seal and number of cave networks. |
 | `chemistry` | Optional `spacing_km` from 4 to 48, default 24 | Run 24 epochs on a separate grid and save `chemistry-N/chemistry.html`, `cores.json`, `realm.json` and `surface.png`. Smaller spacing increases cost. |
 
 A directory made with `build` or `planet` can also be opened by the agent when it contains `world.bin`. The globe is optional. Generate it before slicing to include the anchor's latitude, longitude and GLB direction in the slice. Without a globe, `planet` in the slice context is null. A later `inspect` can resolve an earlier anchor after the globe exists.
 
 ## Find and sample a biome
 
-Coordinates are `[x,y]` in kilometres from the northwest corner, east then south, starting at zero. Valid cells are 0–239 by 0–175. Use `biomes` to discover the available names on this seed. Some worlds have no cells of a given type.
+Coordinates are `[x,y]` in kilometres from the northwest corner, east then south, starting at zero. Valid cells are 0–239 by 0–175. Use `biomes` to discover the available names on this seed. Some worlds have no cells of a given type. The `feature_cells` table counts river, cave, dry cave and flooded cave cells for each biome. A single cell can have both dry and flooded passages.
 
 ```jsonl
 {"op":"biomes"}
@@ -42,9 +42,9 @@ Coordinates are `[x,y]` in kilometres from the northwest corner, east then south
 {"op":"slice","biome":"forest","feature":"river","near":[120,88],"out":"riverbank","surface":true}
 ```
 
-`find` returns a total and up to `limit` matches (1–100, default 5). Use a biome, a feature (`river` or `cave`) or both. The river filter uses the simulator's stream threshold of 30 million m³/year, excluding sea cells. The cave filter looks for a generated network rooted in the cell. Results sort by squared distance from `near` (default `[120,88]`), then row and column. A missing biome or empty intersection returns an error.
+`find` returns a total and up to `limit` matches (1–100, default 5). Use a biome, a feature (`river`, `cave`, `dry_cave` or `flooded_cave`) or both. The river filter uses the simulator's stream threshold of 30 million m³/year, excluding sea cells. The cave filter looks for a generated network rooted in the cell. Results sort by squared distance from `near` (default `[120,88]`), then row and column. A missing biome or empty intersection returns an error.
 
-`slice` accepts the same search fields except `limit` and uses the first match. Alternatively pass `cell` alone to select exact coordinates. A biome constrains the anchor. A large slice can legitimately cross a boundary. Use the atlas's **Query this cell with an agent** panel to save requests for the current selection.
+`slice` accepts the same search fields except `limit` and uses the first match. Pass `cell` alone for a specific map cell or [use an exact origin](#join-adjacent-slices) for a metre-aligned volume. A biome constrains the anchor. A large slice can legitimately cross a boundary. Use the atlas's **Query this cell with an agent** panel to save requests for the current selection.
 
 | Slice parameter | Meaning |
 | --- | --- |
@@ -54,19 +54,65 @@ Coordinates are `[x,y]` in kilometres from the northwest corner, east then south
 | `bottom_m` | Optional integer floor altitude from −6,000 to 12,000 m relative to sea level. An explicit window can truncate the surface. A completely empty volume is rejected. |
 | `surface` | Optional boolean, default false. Add a smooth surface and height maps for the same footprint. |
 
-The volume shifts inward near a map edge. Use `context.json` for the actual lower corner, exclusive upper corner and a one-cell border around the sampled footprint. In `locator.png`, white marks the requested cell and orange outlines the footprint. At very small scales the cross can obscure the outline. The region and raw grid use east, south and up. The GLB uses east, up and south from the centre of the cube floor. See the [format reference](VOXELS.md) for indexing.
+For a biome, feature or cell request, the volume shifts inward near a map edge. Its `anchor_m` remains at the selected cell centre. Use `context.json` for the actual lower corner, exclusive upper corner and a one-cell border around the sampled footprint. In `locator.png`, white marks the requested cell and orange outlines the footprint. At very small scales the cross can obscure the outline. The region and raw grid use east, south and up. The GLB uses east, up and south from the centre of the cube floor. See the [format reference](VOXELS.md) for indexing.
+
+## Sample terrain for your own objects
+
+Use `probe` when your agent or engine needs values without writing a slice to disk. For example, check several ground points before placing an object or ask what occupies a point inside a cave.
+
+```jsonl
+{"op":"probe","points_m":[[111500,89500],[120500,88500],[120500,88500,68.5],[120500.5,88500.5,87.5]]}
+```
+
+Each of the 1–1,024 points is either `[east,south]` for the interpolated ground or `[east,south,up]` for an exact altitude. All values are **metres**. East runs from 0 up to 240,000 and south from 0 up to 176,000, excluding the upper endpoints. Altitudes range from −20,000 to 32,000 relative to sea level. Fractional metres are valid. The response preserves the input order in `samples`. An invalid point rejects the entire batch.
+
+- `point_m` gives the exact sampled position. `solid`, `material_id` and `material` describe what occupies it. For rock, `recipe_parts_per_thousand` gives the material's reference composition. It is null for air, water and loose surface material.
+- `ground_normal` is a unit vector in east, south, up order, estimated from ground heights one metre either side of the point. At a boundary the baseline shortens. To orient an object in a Y-up GLB scene use `[normal[0], normal[2], normal[1]]`.
+- `ground_m` is the ground elevation, including channel cuts. A cave mouth can open through this surface. Check `solid` at the ground before using it as support.
+- `water_surface_m` and `water_depth_m` refer to open water over the ground. A dry surface has a null water level and zero depth. `in_cave` and `cave_intervals` describe the underground column separately.
+
+In World 22 the first point lies on a river bed. The second is air at a cave mouth, the third is fresh water inside limestone and the fourth samples chalk. To reproduce a raw block, probe its centre at `min_m + (index + 0.5) × step_m` on each axis.
+
+## Join adjacent slices
+
+Start with any biome, cell or feature. Use its returned `min_m`, `max_exclusive_m`, `step_m` and `side` to extend the same grid. For an eastern neighbour, take the original upper east coordinate and keep the original south coordinate and floor. The [Python client](../examples/agent.py) does this calculation and checks the source world.
+
+```python
+from examples.agent import World
+
+world = World("world-22")
+try:
+    west = world.slice("forest", "west", feature="river", surface=True)
+    east = world.adjacent(west, "east", east=1, surface=True)
+    assert west["max_exclusive_m"][0] == east["min_m"][0]
+    print(world.probe([west["anchor_m"], east["anchor_m"]]))
+finally:
+    world.close()
+```
+
+For a precise volume, provide `origin_m` as the integer west, north and bottom boundaries, measured east, south and up. Use a matching voxel size and side length on every tile. These two 64 m cubes meet at 120,532 m east.
+
+```jsonl
+{"op":"slice","origin_m":[120468,88468,37],"step_m":1,"side":64,"out":"passage-west"}
+{"op":"slice","origin_m":[120532,88468,37],"step_m":1,"side":64,"out":"passage-east"}
+```
+
+`origin_m` replaces all other location fields, including `bottom_m`. Its altitude uses the same −6,000 to 12,000 m limits. The agent rejects a footprint crossing the map edge and a volume made entirely of air. The slice metadata uses the exact horizontal midpoint as `anchor_m` and reports the kilometre cell containing it. The [voxel guide](VOXELS.md) explains how to place the meshes together and remove interior faces.
 
 ## Caves and rock
 
 ```jsonl
 {"op":"find","feature":"cave","limit":3}
 {"op":"inspect","cell":[120,88],"depth_m":20}
-{"op":"slice","feature":"cave","near":[120,88],"out":"passage"}
+{"op":"slice","feature":"dry_cave","near":[120,88],"side":32,"out":"dry-shaft"}
+{"op":"slice","feature":"flooded_cave","near":[120,88],"side":32,"out":"flooded-tunnel"}
 ```
 
 `inspect` reports regional climate, soil and flow, networks rooted in the cell, and void intervals intersecting its centre column. The intervals give floor and ceiling elevations relative to sea level. The column sample measures `depth_m` below interpolated ground (0–10,000 m, default 0). It may be water or air. The regional rock uses the cell's own surface and its prescribed elemental recipe in parts per thousand by mass. The independent [chemical survey](CHEMISTRY.md) cannot be joined to individual voxels by seed.
 
-A cave search without a floor centres its vertical window on the largest centre-column void. Coarse samples can miss narrow passages. For an exact window around the flooded limestone passage in World 22, try `{"op":"slice","cell":[120,88],"step_m":1,"side":64,"bottom_m":37,"out":"wet"}`.
+Cave matches include a `passage.point_m` you can pass directly to `probe`. This targets the largest matching centre-column interval below the ground. A null passage means the network has no matching interval at the centre. In that case pick another cell or set an explicit floor.
+
+A cave slice without a floor centres its vertical window on that passage. On World 22, the two requests above stay in the same scrub cell but select different elevations. Coarse samples can miss narrow passages. For an exact window around the flooded limestone passage in World 22, try `{"op":"slice","cell":[120,88],"step_m":1,"side":64,"bottom_m":37,"out":"wet"}`.
 
 ## Water and irrigation
 

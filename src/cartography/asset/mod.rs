@@ -5,6 +5,7 @@ mod context;
 mod mesh;
 pub(crate) mod planet;
 mod preview;
+pub(super) mod sites;
 mod surface;
 mod vox;
 mod water;
@@ -159,6 +160,22 @@ impl Tile {
             (cell * 1000_i32 + 500 - width / 2).clamp(0, limit * 1000 - width)
         };
         let (x0, y0) = (start(center[0], MAP_W), start(center[1], MAP_H));
+        Self::window(v, [x0, y0], step, n, bottom)
+    }
+
+    // A caller stitching adjacent cubes needs an exact corner. Never clamp or
+    // move an explicit window, even when its neighbour touches a map edge.
+    fn window(
+        v: &Voxels,
+        [x0, y0]: [i32; 2],
+        step: i32,
+        n: usize,
+        bottom: Option<i32>,
+    ) -> Result<Self> {
+        let width = n as i32 * step;
+        if !(0..=MAP_W * 1000 - width).contains(&x0) || !(0..=MAP_H * 1000 - width).contains(&y0) {
+            return Err("the entire slice footprint must fit inside the region".into());
+        }
         let xy = |i: usize| {
             (
                 f64::from(x0) + (i % n) as f64 * f64::from(step) + f64::from(step) * 0.5,
@@ -225,7 +242,7 @@ impl Tile {
     fn save(
         &self,
         v: &Voxels,
-        center: [i32; 2],
+        anchor_m: [i32; 2],
         dir: &Path,
         surface: bool,
         planet: serde_json::Value,
@@ -253,7 +270,8 @@ impl Tile {
         preview::save(self, &dir.join("preview.png"))?;
         let mut meta = json!({
             "format":"world-physics-voxel-1","seed":s.seed,"seal":format!("{:016x}",s.seal),
-            "requested_cell":center,"origin_m":self.origin,"step_m":self.step,"side":self.n,
+            "requested_cell":anchor_m.map(|m| m / 1000),"anchor_m":anchor_m,
+            "origin_m":self.origin,"step_m":self.step,"side":self.n,
             "axis":["east","south","up"],"grid":"blocks.bin","type":"u8","order":"x + side * (y + side * z)",
             "vox_axes":["east","north","up"],"glb_axes":["east","up","south"],
             "glb_origin_m":[self.origin[0]+self.n as i32*self.step/2,self.origin[1]+self.n as i32*self.step/2,self.origin[2]],
@@ -264,7 +282,7 @@ impl Tile {
         }
         fs::write(dir.join("tile.json"), serde_json::to_vec_pretty(&meta)?)?;
         fs::write(dir.join("LICENSE"), include_str!("../../../LICENSE"))?;
-        context::save(v, self, center, dir, planet)?;
+        context::save(v, self, anchor_m, dir, planet)?;
         Ok(quads)
     }
 }
@@ -333,7 +351,13 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
         v = v.with_fine(cache);
     }
     let tile = Tile::sample(&v, center, step, n, bottom)?;
-    let quads = tile.save(&v, center, dir, surface, serde_json::Value::Null)?;
+    let quads = tile.save(
+        &v,
+        context::centre(center),
+        dir,
+        surface,
+        serde_json::Value::Null,
+    )?;
     println!(
         "World {seed} · {n}³ at {step} m · {quads} quads · {}",
         dir.display()

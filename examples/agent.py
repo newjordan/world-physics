@@ -27,6 +27,22 @@ class World:
     def slice(self, biome, out, **options):
         return self.request("slice", biome=biome, out=out, **options)
 
+    def probe(self, points_m):
+        """Read ground or altitude samples in east, south, up order."""
+        return self.request("probe", points_m=points_m)["samples"]
+
+    def adjacent(self, tile, out, *, east=0, south=0, up=0, surface=False):
+        """Move by whole cube widths, preserving the original grid and scale."""
+        if tile["world"] != self.request("biomes")["world"]:
+            raise ValueError("The source slice belongs to another world")
+        width = tile["side"] * tile["step_m"]
+        origin = [start + shift * width for start, shift in
+                  zip(tile["min_m"], (east, south, up))]
+        return self.request(
+            "slice", origin_m=origin, out=out, surface=surface,
+            side=tile["side"], step_m=tile["step_m"],
+        )
+
     def peak(self, metric, **options):
         """Follow the strongest positive reading to its exact bed and climate."""
         result = self.request("assay", metric=metric, limit=1, **options)

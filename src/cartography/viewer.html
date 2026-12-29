@@ -110,7 +110,9 @@ button:disabled{cursor:default;opacity:.48}
 </section>
 <details id="requests">
 <summary>Query this cell with an agent</summary>
-<p>Run <code id="agentCmd"></code> in a shell, then paste these two JSON lines. The slice is centred on your selection, shifted inward at the map edge.</p>
+<p>Run <code id="agentCmd"></code> in a shell, then paste these two JSON lines. The first inspects the cell. The second samples it.</p>
+<label for="sample">Sample at this cell</label>
+<select id="sample"></select>
 <textarea id="agentLines" rows="5" readonly aria-label="Agent requests for this cell" style="width:100%;box-sizing:border-box;padding:10px;font:13px/1.45 monospace"></textarea>
 <button id="saveRequests">Save requests</button>
 </details>
@@ -367,11 +369,25 @@ $("source").onclick=()=>select(basin.course_indices[0]);
 $("nextCell").onclick=()=>select(cells[selected][6]);
 $("mouth").onclick=()=>select(basin.outlet);
 $("saveBasin").onclick=()=>downloadJSON("catchment-"+world.seed+"-"+selected+".json",basin);
+const featureNames={river:"River",dry_cave:"Dry cave",flooded_cave:"Flooded cave"};
+const featureIds=Object.keys(featureNames).map(key=>[key,new Set(world.features?.[key])]);
+function agentLines(){
+ const cell=[selected%W,Math.floor(selected/W)],mode=$("sample").value;
+ const out=(mode||"cell")+"-"+cell.join("-");
+ const request=mode==="probe"?{op:"probe",points_m:[cell.map(k=>k*1000+500)]}:
+  mode?{op:"slice",biome:world.cover[cells[selected][7]],feature:mode,near:cell,out}:{op:"slice",cell,out};
+ $("agentLines").value=[{op:"inspect",cell},request].map(r=>JSON.stringify(r)).join("\n");
+}
+$("sample").onchange=agentLines;
 function select(i,keepDraft=false){
+ const mode=i===selected?$("sample").value:"";
  selected=i;
- const cell=[i%W,Math.floor(i/W)];
- $("agentCmd").textContent="world-physics agent world-"+world.seed;
- $("agentLines").value=[{op:"inspect",cell},{op:"slice",cell,out:"cell-"+cell.join("-")}].map(r=>JSON.stringify(r)).join("\n");
+ $("agentCmd").textContent="target/release/world-physics agent world-"+world.seed;
+ $("sample").replaceChildren(new Option("Terrain",""));
+ for(const [key,ids] of featureIds)if(ids.has(i))$("sample").append(new Option(featureNames[key],key));
+ $("sample").append(new Option("Ground probe","probe"));
+ $("sample").value=mode;
+ agentLines();
  basin=layer===RIVERS?rivers.catchment(i):null;
  $("riverFacts").hidden=!basin;
  const [z,t,rain,soilDepth,growth,flow,,cover,soil,province,rock]=cells[i];
@@ -463,8 +479,13 @@ $("saveRequests").onclick=()=>{
  a.download="requests-"+world.seed+"-"+selected+".jsonl"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 function linkedCell(){
- const match=/^#cell=(\d+),(\d+)$/.exec(location.hash);
- if(match&&+match[1]<W&&+match[2]<H)select(idx(+match[1],+match[2]),true);
+ const match=/^#cell=(\d+),(\d+)(?:&sample=([a-z_]+))?$/.exec(location.hash);
+ if(match&&+match[1]<W&&+match[2]<H){
+  select(idx(+match[1],+match[2]),true);
+  $("sample").value=match[3]||"";
+  if($("sample").selectedIndex<0)$("sample").value="";
+  agentLines();
+ }
 }
 drawTerrain();select(selected,true);
 linkedCell();

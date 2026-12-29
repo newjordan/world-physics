@@ -4,8 +4,9 @@ use super::{COVER, COVERS, MAP_H, MAP_W, Result, Settings, Tile, Voxels, fs, jso
 use serde_json::Value;
 use std::path::Path;
 use world_physics::world::{
-    geology::{Water, inside},
+    geology::{Rock, Water, inside},
     matter::made_of,
+    voxel,
 };
 
 pub(super) fn world(s: &Settings) -> Value {
@@ -13,21 +14,28 @@ pub(super) fn world(s: &Settings) -> Value {
           "width":MAP_W, "height":MAP_H, "cell_m":s.rules.cell_m, "origin":"northwest"})
 }
 
+pub(super) fn centre(cell: [i32; 2]) -> [i32; 2] {
+    cell.map(|k| k * 1000 + 500)
+}
+
 // Regional chemistry is the rock recipe. The separate evolving chemical
 // column simulation cannot be joined to these cells by seed.
-pub(super) fn inspect(v: &Voxels, [x, y]: [i32; 2], depth: i32) -> Value {
+fn recipe(rock: Rock) -> Value {
+    made_of(rock)
+        .iter()
+        .map(|(el, parts)| (el.sign().to_owned(), json!(parts)))
+        .collect()
+}
+
+pub(super) fn inspect(v: &Voxels, at_m: [i32; 2], depth: i32) -> Value {
+    let [x, y] = at_m.map(|m| m / 1000);
     let s = &v.s;
     let c = s.cell(x, y);
-    let mx = f64::from(x * 1000 + 500);
-    let my = f64::from(y * 1000 + 500);
+    let [mx, my] = at_m.map(f64::from);
     let column = v.column(mx, my, true);
     let z = column.ground - f64::from(depth);
     let material = v.mat_in(&column, z);
     let rock = s.rock_under(x, y, depth);
-    let recipe: Value = made_of(rock)
-        .iter()
-        .map(|(el, parts)| (el.sign().to_owned(), json!(parts)))
-        .collect();
     let caves: Vec<_> = v
         .caves
         .iter()
@@ -37,18 +45,7 @@ pub(super) fn inspect(v: &Voxels, [x, y]: [i32; 2], depth: i32) -> Value {
                "flooded":p.cave.flooded,"rock":p.cave.rock.name(),"segments":p.segs.len()})
         })
         .collect();
-    // Adjacent passage segments can give the same interval at a junction.
-    let mut voids = column.voids;
-    voids.sort_by(|a, b| {
-        a.0.total_cmp(&b.0)
-            .then(a.1.total_cmp(&b.1))
-            .then(a.2.cmp(&b.2))
-    });
-    voids.dedup();
-    let spans: Vec<_> = voids
-        .iter()
-        .map(|&(lo, hi, wet)| json!({"floor_m":lo,"ceiling_m":hi,"flooded":wet}))
-        .collect();
+    let spans = intervals(column.voids);
     let downstream = if c.water == Water::Sea {
         None
     } else {
@@ -61,12 +58,79 @@ pub(super) fn inspect(v: &Voxels, [x, y]: [i32; 2], depth: i32) -> Value {
             "evapotranspiration_mm_year":c.drunk,"water_table_depth_m":c.table,
             "outflow_thousand_m3_year":c.river,"downstream":downstream},
         "regional_rock":{"depth_below_cell_m":depth,"rock":rock.name(),
-                         "recipe_parts_per_thousand":recipe},
+                         "recipe_parts_per_thousand":recipe(rock)},
         "column":{"east_m":mx,"south_m":my,"ground_m":column.ground,"water_top_m":column.water_top,
                   "sample_m":z,"material_id":material,"material":swatch(material).0,
                   "cave_intervals":spans},
         "cave_networks":caves
     })
+}
+
+// Adjacent passage segments can give the same interval at a junction.
+fn intervals(mut voids: Vec<(f64, f64, bool)>) -> Vec<Value> {
+    voids.sort_by(|a, b| {
+        a.0.total_cmp(&b.0)
+            .then(a.1.total_cmp(&b.1))
+            .then(a.2.cmp(&b.2))
+    });
+    voids.dedup();
+    voids
+        .iter()
+        .map(|&(lo, hi, wet)| json!({"floor_m":lo,"ceiling_m":hi,"flooded":wet}))
+        .collect()
+}
+
+// A two-metre baseline on the same interpolated ground used by Tile::sample.
+// At the edge use only the in-bounds part of the baseline.
+fn ground_normal(v: &Voxels, x: f64, y: f64) -> [f64; 3] {
+    let h = |a, b| v.column(a, b, false).ground;
+    let (w, e) = ((x - 1.).max(0.), (x + 1.).min(f64::from(MAP_W * 1000)));
+    let (n, s) = ((y - 1.).max(0.), (y + 1.).min(f64::from(MAP_H * 1000)));
+    let dx = (h(e, y) - h(w, y)) / (e - w);
+    let dy = (h(x, s) - h(x, n)) / (s - n);
+    let length = (dx * dx + dy * dy + 1.).sqrt();
+    [-dx / length, -dy / length, 1. / length]
+}
+
+// Sample continuous world coordinates directly, without writing a tile or
+// placing anything. The caller can match a block by querying its centre.
+pub(super) fn probe(v: &Voxels, points: &[Vec<f64>]) -> Result<Value> {
+    if !(1..=1024).contains(&points.len()) {
+        return Err("supply 1..1024 entries in points_m".into());
+    }
+    let mut samples = Vec::with_capacity(points.len());
+    for (i, point) in points.iter().enumerate() {
+        let (&[x, y] | &[x, y, _]) = point.as_slice() else {
+            return Err(format!("points_m[{i}] must be [east,south] or [east,south,up]").into());
+        };
+        if !(0.0..f64::from(MAP_W * 1000)).contains(&x)
+            || !(0.0..f64::from(MAP_H * 1000)).contains(&y)
+        {
+            return Err(format!("points_m[{i}] is outside the region").into());
+        }
+        if point
+            .get(2)
+            .is_some_and(|z| !(-20000.0..=32000.0).contains(z))
+        {
+            return Err(format!("points_m[{i}] altitude must be -20000..32000 m").into());
+        }
+        let col = v.column(x, y, true);
+        let z = point.get(2).copied().unwrap_or(col.ground);
+        let material = v.mat_in(&col, z);
+        let [a, b] = [x, y].map(|m| m as i32 / 1000);
+        let wet = col.water_top > col.ground;
+        let cave = z <= col.ground && col.voids.iter().any(|&(lo, hi, _)| lo <= z && z <= hi);
+        samples.push(json!({
+            "point_m":[x,y,z], "cell":[a,b], "biome":v.s.cell(a,b).cover.name(),
+            "ground_m":col.ground, "ground_normal":ground_normal(v,x,y),
+            "water_surface_m":wet.then_some(col.water_top),
+            "water_depth_m":(col.water_top - col.ground).max(0.),
+            "material_id":material, "material":swatch(material).0, "solid":voxel::is_solid(material),
+            "recipe_parts_per_thousand":voxel::mat_rock(material).map(recipe),
+            "in_cave":cave, "cave_intervals":intervals(col.voids)
+        }));
+    }
+    Ok(json!({"world":world(&v.s),"axis":["east","south","up"],"samples":samples}))
 }
 
 // Locate the detailed map on an exported globe. Its basis is in GLB axes
@@ -87,18 +151,18 @@ pub(super) fn location(root: &Path, s: &Settings, [x, y]: [i32; 2]) -> Result<Va
         vector("glb_east")?,
         vector("glb_north")?,
     );
-    let (east, north) = (
-        f64::from(2 * x + 1 - MAP_W) * 500.,
-        f64::from(MAP_H - 2 * y - 1) * 500.,
-    );
+    let (east, north) = (f64::from(x - MAP_W * 500), f64::from(MAP_H * 500 - y));
     let d = east.hypot(north);
     let radius = info["radius_m"]
         .as_f64()
         .filter(|&v| v > 0.)
         .ok_or("invalid planet radius")?;
     let (sin, cos) = (d / radius).sin_cos();
-    let dir: [f64; 3] =
-        std::array::from_fn(|i| c[i] * cos + (east * e[i] + north * n[i]) * sin / d);
+    let dir: [f64; 3] = if d == 0.0 {
+        c
+    } else {
+        std::array::from_fn(|i| c[i] * cos + (east * e[i] + north * n[i]) * sin / d)
+    };
     let (lat, lon) = world_physics::world::globe::lat_lon([dir[2], dir[0], dir[1]]);
     Ok(
         json!({"glb_direction":dir,"latitude_deg":lat,"longitude_deg":lon,
@@ -109,7 +173,7 @@ pub(super) fn location(root: &Path, s: &Settings, [x, y]: [i32; 2]) -> Result<Va
 pub(super) fn save(
     v: &Voxels,
     tile: &Tile,
-    cell: [i32; 2],
+    anchor_m: [i32; 2],
     dir: &Path,
     planet: Value,
 ) -> Result<()> {
@@ -134,7 +198,7 @@ pub(super) fn save(
     }
     let glb_origin = [x0 + width / 2, y0 + width / 2, z0];
     let data = json!({"format":"world-physics-slice-1","world":world(&v.s),"planet":planet,
-        "anchor":inspect(v,cell,0),"locator":"locator.png","tile":"tile.json",
+        "anchor_m":anchor_m,"anchor":inspect(v,anchor_m,0),"locator":"locator.png","tile":"tile.json",
         "axis":["east","south","up"],"min_m":tile.origin,"max_exclusive_m":[x1,y1,z0+width],
         "glb_origin_m":glb_origin,"side":tile.n,"step_m":tile.step,
         "fields":["x","y","biome","elevation_m","rain_mm_year","outflow_thousand_m3_year","surface_rock"],
@@ -150,7 +214,7 @@ pub(super) fn save(
             .collect();
     const SCALE: i32 = 4;
     let mut pixels = Vec::new();
-    let [cx, cy] = cell.map(|k| k * SCALE + SCALE / 2);
+    let [cx, cy] = anchor_m.map(|m| m * SCALE / 1000);
     let [left, top, right, bottom] = [x0, y0, x1 - 1, y1 - 1].map(|k| k * SCALE / 1000);
     for y in 0..MAP_H * SCALE {
         for x in 0..MAP_W * SCALE {
