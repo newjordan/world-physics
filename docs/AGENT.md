@@ -19,6 +19,60 @@ With a single request on the command line, failure returns a nonzero exit status
 
 Successful replies carry `ok: true` and a `result` object. Read `result.world.seal` alongside the seed when joining regional data. Generated folders must be new. A failed request does not permit overwriting an existing directory.
 
+## Connect an MCP client
+
+The optional [Model Context Protocol adapter](../examples/world_mcp.py) runs as a local child process over standard input and output. It exposes the same simulator operations as named tools. Use the scripts from `main` with a v0.13.0 or compatible release build.
+
+With [uv](https://github.com/astral-sh/uv) and the release executable, start with a saved region. Skip the first line if you already have `world-22/world.bin`.
+
+```sh
+python3 examples/agent.py world-22 --seed 22
+uv run --python 3.13 --script examples/world_mcp.py world-22 --print-config
+```
+
+The second command prepares the Python SDK and prints a client configuration with absolute paths. Merge the `world-physics` entry into your client's `mcpServers`, or copy its command and arguments into the client's stdio settings. Restart the connection. The generated uv command runs offline using the cached dependencies. Run the setup command again if you move the checkout or clear that cache. You can also install `mcp==1.30.0` in a Python 3.10+ virtual environment and run the script with that environment's Python. Use `--binary /path/to/world-physics` for a custom executable.
+
+Try this request in your assistant.
+
+> Find a flooded cave near cell [120, 88]. Probe the passage midpoint and the ground directly above it. Give me the seed, cell, biome, rock and material at each point.
+
+The assistant can use `world_biomes`, `world_find`, `world_probe` and `world_inspect` to answer. `world_catchment` traces runoff. `world_irrigate` computes a hypothetical annual water budget without altering the region. Chemical tools use a separate grid. Point the same script at a downloaded `cores.json` to offer only `world_survey`, `world_assay` and `world_core`.
+
+### Let an assistant export a slice
+
+The host chooses the world path and enables each write operation separately. To add just the slice tool, regenerate the configuration and replace the previous entry.
+
+```sh
+uv run --python 3.13 --script examples/world_mcp.py world-22 --allow slice --print-config
+```
+
+> Export a 32-voxel cube at the nearest flooded cave in scrub. Name the folder tunnel. Explain what occupies the same cell above the passage, then compare the surface rock with the neighbouring cells.
+
+`world_slice` returns the anchor, neighbourhood rows and their field names inline. The saved folder contains the raw voxels, terrain mesh, location map and full context. A repeated output name fails. Choose a new name or reuse the files.
+
+### Build a planet from an assistant
+
+Choose a new directory with an existing parent. This example enables all four write operations. Drop any `--allow` pair you do not want.
+
+```sh
+uv run --python 3.13 --script examples/world_mcp.py world-new \
+  --allow create --allow planet --allow chemistry --allow slice --print-config
+```
+
+> Use world_create with seed 22. Run world_planet at face 32. Find a river in a forest and export a slice called bank with the smooth surface. Report its latitude, longitude and world seal.
+
+Ask for `world_chemistry` with `spacing_km` 24 to generate a survey, then `world_assay` with metric `Cu` and limit 1 to locate the strongest copper reading. Run these operations in order. Globe and chemistry generation can take minutes. Set the client's tool timeout accordingly. A timeout can leave an operation running, so check the output directory before retrying. The globe can use its usual [local cache](PLANETS.md). Reconnect without write permissions for read-only exploration.
+
+## Use Python directly
+
+The [standard-library client](../examples/agent.py) finds the release binary relative to the script. The world path is relative to your current directory. For example, create a new region, add its globe, then export a river site in one process.
+
+```sh
+python3 examples/agent.py world-rivers --seed 22 --planet --biome forest --feature river --out bank
+```
+
+Omit `--seed` to reopen the region. Omit `--planet` if the globe already exists or you only need the region. With no options, the script lists available biomes and features. You can filter by biome, feature or both and pass `--near EAST SOUTH` in kilometre cells. Each successful step saves its own output. If your query has no match, reopen the same directory and try another filter.
+
 ## World lifecycle
 
 | Operation | Input | Effect |
@@ -80,14 +134,12 @@ Start with any biome, cell or feature. Use its returned `min_m`, `max_exclusive_
 ```python
 from examples.agent import World
 
-world = World("world-22")
-try:
+with World("world-22") as world:
     west = world.slice("forest", "west", feature="river", surface=True)
     east = world.adjacent(west, "east", east=1, surface=True)
     assert west["max_exclusive_m"][0] == east["min_m"][0]
+    print(west["fields"], west["neighborhood"])
     print(world.probe([west["anchor_m"], east["anchor_m"]]))
-finally:
-    world.close()
 ```
 
 For a precise volume, provide `origin_m` as the integer west, north and bottom boundaries, measured east, south and up. Use a matching voxel size and side length on every tile. These two 64 m cubes meet at 120,532 m east.

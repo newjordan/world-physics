@@ -40,7 +40,15 @@ JSON
 
 Open `world-22/bank/locator.png` to see the site on the map. **`context.json`** connects the slice to the world seal, globe coordinates, adjacent biomes, water flow, cave passages and local rock composition. The raw blocks and terrain meshes have no placed scenery. [Join neighbouring slices](docs/AGENT.md#join-adjacent-slices) to extend the same grid.
 
-The [agent guide](docs/AGENT.md) covers every operation, units and error handling. The [Python example](examples/agent.py) keeps a session open and calls `slice` with a biome of your choice. No model provider, server or API key is required.
+## Connect an agent
+
+The [Python client](examples/agent.py) can build a region and return a slice with its surrounding cells in one command. Use a new folder for each seed.
+
+```sh
+python3 examples/agent.py world-caves --seed 22 --feature flooded_cave --near 120 88 --out tunnel
+```
+
+For a tool-calling assistant, [connect over MCP](docs/AGENT.md#connect-an-mcp-client). The local adapter opens one world read-only by default. You choose whether the assistant can export slices, create a region, build a globe or run chemistry. The [JSON Lines API](docs/AGENT.md) and Python client work without an MCP installation, model provider or API key.
 
 ## Explore the systems
 

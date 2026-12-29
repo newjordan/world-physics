@@ -33,6 +33,8 @@ python3 tests/test_agent.py
 python3 tests/test_godot_pack.py
 ```
 
+For the optional [MCP adapter](docs/AGENT.md#connect-an-mcp-client), run `uv run --python 3.13 --script tests/test_world_mcp.py`. A local SDK client opens the printed configuration from a different directory and checks read-only access, concurrent calls, a contextual cave export and a standalone chemical survey. No model credentials are needed.
+
 To compare the agent with the chemical atlas, run `node tests/agent-cores.cjs world-22/chemistry-24/cores.json` with a survey from the [agent guide](docs/AGENT.md#query-a-chemical-survey). You can also supply a downloaded core file. This checks every bed, the peaks of every available element and phase, and three depth maps per metric.
 
 For a visual check, follow the [agent guide](docs/AGENT.md) and compare the requested coordinates against the map, the slice context, the saved seal and the raw voxel order. Try a dry and a flooded passage. Run the [site checks](site/README.md) when changing web controls or the atlas.

@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -42,6 +43,34 @@ def sample_cores():
 
 
 class AgentTest(unittest.TestCase):
+    def test_python_client(self):
+        script = CLI.parents[2] / "examples" / "agent.py"
+        with tempfile.TemporaryDirectory() as scratch:
+            def run(*args, ok=True):
+                proc = subprocess.run(
+                    [sys.executable, script, *args], cwd=scratch, capture_output=True, text=True,
+                )
+                if ok:
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+                    return json.loads(proc.stdout)
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertNotIn("Traceback", proc.stderr)
+                self.assertEqual(proc.stdout, "")
+
+            run("new", "--seed", "22", "--near", "120", "88", ok=False)
+            self.assertFalse((Path(scratch) / "new").exists())
+            tile = run("new", "--seed", "22", "--feature", "flooded_cave",
+                       "--near", "120", "88", "--out", "passage")
+            self.assertEqual(tile["cell"], [120, 88])
+            self.assertEqual(tile["world"], run("new", "--binary", CLI)["world"])
+            self.assertTrue(tile["anchor"]["cave_networks"])
+            self.assertIn([120, 88, tile["biome"]], [r[:3] for r in tile["neighborhood"]])
+            run("new", "--biome", "forest", "--out", "passage", ok=False)
+            cores = Path(scratch) / "cores.json"
+            cores.write_text(json.dumps(sample_cores()))
+            result = run("cores.json", "--metric", "Cu", "--depth-m", "3")
+            self.assertEqual(result["core"]["layers"][0]["bed"], 3)
+
     def test_chemical_file(self):
         with tempfile.TemporaryDirectory() as scratch:
             path = Path(scratch) / "cores.json"
