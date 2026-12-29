@@ -1,0 +1,62 @@
+//! Make a self-contained world from a seed, or inspect the geology at one site.
+mod cartography;
+
+use world_physics::world::geology::inside;
+
+const HELP: &str = "World Physics · generate and explore a world
+
+  world-physics build SEED NEW_DIRECTORY    Offline atlas, map, data and saved world
+  world-physics site SEED X Y              Geological history at a map cell
+  world-physics nest SEED X Y              Inspect local plots inside one cell
+  world-physics map SEED OUTPUT.png        Six maps and two cross-sections
+  world-physics account SEED               Element inventories and climate
+  world-physics survey COUNT               Compare the first COUNT seeds
+  world-physics wonders COUNT              Find natural landmarks by seed
+  world-physics film SEED DIRECTORY        Render an image for each epoch
+
+All coordinates start at zero at the north-west corner. Run build 22 world-22 to start.";
+
+fn run(args: &[String]) -> Result<(), String> {
+    let Some(cmd) = args.first().map(String::as_str) else {
+        println!("{HELP}");
+        return Ok(());
+    };
+    if matches!(cmd, "-h" | "--help" | "help") {
+        println!("{HELP}");
+        return Ok(());
+    }
+    let count = match cmd {
+        "build" | "map" | "film" | "lock" | "reel" => 3,
+        "site" | "nest" => 4,
+        "account" | "survey" | "wonders" | "sky" | "oceans" | "plumes" | "fluids" => 2,
+        _ => return Err(HELP.to_owned()),
+    };
+    if args.len() != count {
+        return Err(HELP.to_owned());
+    }
+    let seed = args[1].parse::<u32>().map_err(|_| "expected an unsigned integer")?;
+    if matches!(cmd, "site" | "nest") {
+        let x = args[2].parse().map_err(|_| "invalid x coordinate")?;
+        let y = args[3].parse().map_err(|_| "invalid y coordinate")?;
+        if !inside(x, y) {
+            return Err("outside the realm (x 0..239, y 0..175)".into());
+        }
+    }
+    match cmd {
+        "build" => cartography::build(seed, args[2].as_ref()),
+        "map" => cartography::run(&args[1..]),
+        "nest" => {
+            let mut nest = args.to_vec();
+            nest.insert(2, "cell".into());
+            cartography::run(&nest)
+        }
+        _ => cartography::run(args),
+    }
+}
+
+fn main() {
+    if let Err(e) = run(&std::env::args().skip(1).collect::<Vec<_>>()) {
+        eprintln!("{e}");
+        std::process::exit(1)
+    }
+}

@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>World Physics · Field atlas</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--paper:#f4f2e9;--ink:#202f2d;--line:#c7cabe;--accent:#05594d}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.42 system-ui,sans-serif}
+main{max-width:1350px;margin:auto;padding:26px 4vw}
+header,nav,.row,footer{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+header{padding:0 0 20px;border-bottom:2px solid var(--ink)}
+h1,h2{font:normal 38px/1.1 Georgia,serif;margin:5px 0}
+h2{font-size:29px}
+small,label,legend{font:bold 11px/1.3 ui-monospace,monospace;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent)}
+#planet{color:#48534d;font-size:14px;display:flex;flex-wrap:wrap;gap:10px 24px}
+#planet b{display:block;font:normal 23px Georgia,serif;color:var(--ink)}
+article{display:grid;grid-template-columns:minmax(0,1fr) 292px;gap:30px;padding-top:18px}
+nav{justify-content:flex-start;gap:3px;margin:0 0 13px}
+button,select,input{font:inherit;max-width:100%;border:1px solid var(--line);border-radius:4px;background:transparent;color:inherit;padding:8px 10px}
+button{cursor:pointer}
+nav button{border-color:transparent}
+button:hover{border-color:var(--accent)}
+button[aria-pressed=true],button.primary{color:var(--paper);background:var(--accent)}
+#map{width:100%;display:block;cursor:crosshair;background:#194760}
+#map:focus-visible{outline:3px solid #c66325;outline-offset:3px}
+#key{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:13px;margin:12px 0}
+i{display:inline-block;width:15px;height:11px;margin-right:6px;border-radius:1px;vertical-align:middle}
+p,footer{font-size:13px;color:#4d5a51}
+aside{min-width:0}
+aside section{border-top:1px solid var(--line);padding:14px 0}
+select{display:block;width:100%;margin:6px 0 16px}
+#coordinates{font:14px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+dl{margin:9px 0 0;display:grid;grid-template-columns:auto 1fr;gap:6px;font-size:14px}
+dd{margin:0;text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+dt{color:#536158}
+#strata div{display:grid;grid-template-columns:70px auto;align-items:center;font-size:14px;line-height:1.7}
+#strata div i{width:25px}
+#description{margin:6px 0}
+input[type=checkbox]{accent-color:var(--accent)}
+footer{padding-top:12px;border-top:1px solid var(--line)}
+#place{display:flex;gap:5px;margin:7px 0}
+input[type=text]{min-width:0;flex:1}
+#saved{display:flex;flex-wrap:wrap;gap:5px}
+#saved button{font-size:13px;overflow-wrap:anywhere}
+#download,#open,#remove{font-size:13px}
+#remove{font-size:12px}
+#notice{font-size:13px;display:block;margin-top:6px}
+label:has(#water){display:flex;align-items:center;gap:7px}
+#water{min-height:0}
+h2{overflow-wrap:anywhere}
+@media(max-width:900px){article{grid-template-columns:1fr;gap:8px}main{padding:16px}button,select,input{min-height:44px}h1{font-size:32px}#planet b{font-size:19px}#planet{font-size:12px;gap:10px 15px}nav{font-size:14px}nav button{padding:7px}}
+</style>
+<main>
+<header><div><small>World Physics &nbsp; / &nbsp; Regional atlas</small><h1 id="heading"></h1></div><div id="planet"></div></header>
+<article>
+<div>
+<nav aria-label="Map layer"><button aria-pressed="true">Terrain</button><button aria-pressed="false">Land cover</button><button aria-pressed="false">Rainfall</button><button aria-pressed="false">Surface rock</button></nav>
+<canvas id="map" role="application" tabindex="0" aria-label="Select a map cell with the pointer or arrow keys. Shift moves ten cells."></canvas>
+<div id="key"></div>
+<div class="row"><label><input id="water" type="checkbox" checked> Trace drainage</label><span id="scale"></span></div>
+<p>Select a cell or use the arrow keys. Hold Shift to move ten cells. The pale line follows drainage from your selection.</p>
+</div>
+<aside>
+<label for="jump">Go to a landmark or deposit</label><select id="jump"></select>
+<section aria-live="polite">
+<div class="row"><small>Field notes</small><span id="coordinates"></span></div>
+<h2 id="name"></h2><div id="detail"></div><dl id="facts"></dl>
+</section>
+<section><small>Rock by depth</small><div id="strata"></div><p id="description"></p></section>
+<section>
+<label for="label">Name this place</label>
+<form id="place"><input id="label" type="text" maxlength="55" placeholder="Place name" required><button class="primary">Pin</button></form>
+<div id="saved"></div><p>Save your places to load them again in this world.</p>
+<div class="row"><button id="download" disabled>Save places</button><button id="open">Load places</button><button id="remove" hidden>Unpin</button></div>
+<input id="load" type="file" accept=".json,application/json" hidden>
+<output id="notice"></output>
+</section>
+</aside>
+</article>
+<footer><span id="seal"></span><span>North is up · Distances in kilometres</span></footer>
+</main>
+<script id="world" type="application/json">__WORLD_DATA__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const world=JSON.parse($("world").textContent);
+const {cells,width:W,height:H,planet,markers,rocks}=world;
+const map=$("map"),ctx=map.getContext("2d"),S=5,tiles=document.createElement("canvas");
+tiles.width=W;tiles.height=H;map.width=W*S;map.height=H*S;
+const paint=tiles.getContext("2d"),raster=paint.createImageData(W,H);
+const saved=new Map(), jump=$("jump");
+const idx=(x,y)=>y*W+x, cap=(x,m)=>Math.max(0,Math.min(x,m)), title=t=>t[0].toUpperCase()+t.slice(1);
+const at=m=>idx(m.x,m.y),rgb=c=>"rgb("+c.join(",")+")";
+let selected=markers.length?at(markers[0]):idx(W>>1,H>>1),layer=0;
+$("heading").textContent="World "+world.seed;
+document.title="World "+world.seed+" · Field atlas";
+$("seal").textContent="World seal "+world.seal;
+$("scale").textContent=W+" × "+H+" cells · "+world.cell_m+" m per cell";
+for (const [label,value] of [["Year",planet.year_days+" days"],["Day",planet.day_hours+" h"],["Tilt",planet.tilt_deg+"°"],["Gravity",planet.gravity_earth.toFixed(3)+" g"]]){
+ const group=document.createElement("span"),num=document.createElement("b");num.textContent=value;group.append(label,num);$("planet").append(group);
+}
+jump.add(new Option("Explore the map",""));
+for (const [type,name] of [["landmark","Natural landmarks"],["gem","Gems"],["lode","Lodes"]]){
+ const group=document.createElement("optgroup");group.label=name;
+ for(const m of markers.filter(m=>m.type===type))group.append(new Option(title(m.name)+" · "+m.x+", "+m.y,at(m)));
+ if(group.children.length)jump.append(group);
+}
+const covers=["153751","276887","549c9a","488eab","d0bdaa","f2f5ed","a09a8b","627964","748c6c","b2a88e","486855","c3b673","ddba7b","959659","78904f","3d7551","165744","b7ac5c","799052","235339"].map(h=>[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)));
+const sea=[22,54,76], shelf=[69,146,162], plains=[132,161,103], hills=[181,151,104], peaks=[238,231,211], dry=[225,195,137], wet=[15,97,106];
+function blend(a,b,t){t=cap(t,1);return a.map((v,k)=>v*(1-t)+b[k]*t)}
+function drawTerrain(){
+ const used=new Set();
+ cells.forEach((c,i)=>{
+  const [z,,rain,,,flow,,cover,,,rock]=c;
+  const x=i%W,y=Math.floor(i/W);
+  const h=(dx,dy)=>cells[idx(cap(x+dx,W-1),cap(y+dy,H-1))][0];
+  const rise=(h(1,1)-h(-1,-1)+h(1,0)-h(-1,0)+h(0,1)-h(0,-1))/4;
+  const relief=.98+.29*Math.tanh(rise/240);
+  let color,shade=1;
+  if(layer===3){color=rocks[rock[0]].color;used.add(rock[0])}
+  else if(layer===1){color=covers[cover];used.add(cover)}
+  else if(cover<=2)color=blend(shelf,sea,0.12-z/1500);
+  else if(cover===3)color=covers[3];
+  else if(layer===2)color=blend(dry,wet,rain/1800);
+  else{
+   const base=blend(dry,plains,rain/850);
+   color=z<1100?blend(base,hills,z/1200):blend(hills,peaks,(z-1100)/1300);
+   shade=relief;
+   if(flow>150000)color=blend(color,[55,129,157],.8);
+  }
+  raster.data.set([...color.map(v=>v*shade),255],4*i);
+ });
+ paint.putImageData(raster,0,0);
+ const keys=layer===0?[[sea,"Sea"],[plains,"Lowlands"],[hills,"Uplands"],[peaks,"Peaks"]]:
+ layer===2?[[dry,"0 mm"],[blend(dry,wet,.5),"900 mm"],[wet,"1,800+ mm / year"]]:
+ [...used].sort((a,b)=>a-b).map(k=>layer===1?[covers[k],world.cover[k]]:[rocks[k].color,rocks[k].name]);
+ $("key").replaceChildren();
+ for(const [color,name] of keys){
+  const item=document.createElement("span"), swatch=document.createElement("i");swatch.style.background=rgb(color);item.append(swatch,title(name));$("key").append(item);
+ }
+}
+const point=i=>[(i%W+.5)*S,(Math.floor(i/W)+.5)*S];
+function drawSelection(){
+ ctx.imageSmoothingEnabled=false;ctx.drawImage(tiles,0,0,map.width,map.height);
+ if($("water").checked){
+  const seen=new Set();ctx.beginPath();
+  for(let j=selected;j!==null&&!seen.has(j);j=cells[j][6]){
+   seen.add(j);ctx.lineTo(...point(j));
+  }
+  ctx.lineWidth=5;ctx.strokeStyle="#174e62";ctx.stroke();ctx.lineWidth=2.5;ctx.strokeStyle="#bdfaff";ctx.stroke();
+ }
+ for(const [i,label] of saved){
+  const [x,y]=point(i);ctx.font="bold 18px system-ui";ctx.textAlign=x>map.width/2?"right":"left";
+  ctx.fillStyle="#faf6d5";ctx.fillRect(x-4,y-4,8,8);ctx.strokeStyle="#142d32";ctx.lineWidth=4;
+  const tx=x+(x>map.width/2?-12:12),ty=cap(y,map.height-6);
+  ctx.strokeText(label,tx,Math.max(21,ty));ctx.fillText(label,tx,Math.max(21,ty));
+ }
+ const [x,y]=point(selected);ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);
+ ctx.strokeStyle="#162f30";ctx.lineWidth=7;ctx.stroke();ctx.strokeStyle="#ffe492";ctx.lineWidth=4;ctx.stroke();
+ ctx.fillStyle="#fff";ctx.fillRect(x-2,y-2,4,4);
+}
+function select(i){
+ selected=i;
+ const [z,t,rain,soilDepth,growth,flow,,cover,soil,province,rock]=cells[i];
+ const found=markers.filter(m=>at(m)===i);
+ jump.value=found.length?String(i):"";
+ $("coordinates").textContent=(i%W)+", "+Math.floor(i/W);
+ $("name").textContent=saved.get(i)||title(found[0]?.name||world.cover[cover]);
+ $("detail").textContent=world.provinces[province]+" · "+world.cover[cover];
+ $("facts").replaceChildren();
+ const facts=[["Elevation",z+" m"],["Mean temperature",(t/10).toFixed(1)+" °C"],["Annual rain",rain+" mm"],["Soil",world.soil[soil]+" · "+soilDepth+" cm"],["Annual growth",growth+" g/m²"],["Outflow",(flow/31557.6).toFixed(2)+" m³/s"]];
+ for(const m of found)if(m.fall_m>0)facts.push(["Nearby drop",m.fall_m+" m"]);
+ for(const [key,value] of facts){
+  const term=document.createElement("dt"),data=document.createElement("dd");term.textContent=key;data.textContent=value;$("facts").append(term,data);
+ }
+ $("strata").replaceChildren();
+ rock.forEach((id,k)=>{
+  const row=document.createElement("div"),depth=document.createElement("span"),sample=document.createElement("span"),swatch=document.createElement("i");
+  depth.textContent=world.depths_m[k]+" m";swatch.style.background=rgb(rocks[id].color);sample.append(swatch,rocks[id].name);
+  row.append(depth,sample);$("strata").append(row);
+ });
+ $("description").textContent=rocks[rock[0]].origin;
+ $("label").value=saved.get(i)||"";
+ $("remove").hidden=!saved.has(i);
+ drawSelection();
+}
+const buttons=[...document.querySelectorAll("nav button")];
+buttons.forEach((button,k)=>button.onclick=()=>{
+ layer=k;buttons.forEach((b,n)=>b.setAttribute("aria-pressed",String(k===n)));drawTerrain();drawSelection();
+});
+map.onclick=e=>{const b=map.getBoundingClientRect();select(idx(cap(Math.floor((e.clientX-b.left)*W/b.width),W-1),cap(Math.floor((e.clientY-b.top)*H/b.height),H-1)))};
+map.onkeydown=e=>{
+ const v={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(!v)return;
+ e.preventDefault();const n=e.shiftKey?10:1;
+ select(idx(cap(selected%W+v[0]*n,W-1),cap(Math.floor(selected/W)+v[1]*n,H-1)));
+};
+jump.onchange=()=>{if(jump.value!=="")select(Number(jump.value))};
+$("water").onchange=drawSelection;
+function refreshNames(){
+ $("saved").replaceChildren();
+ for(const [i,label] of saved){
+  const button=document.createElement("button");button.textContent=label;button.onclick=()=>select(i);$("saved").append(button);
+ }
+ $("download").disabled=!saved.size;select(selected);
+}
+$("place").onsubmit=e=>{
+ e.preventDefault();const name=$("label").value.trim();if(!name)return;
+ saved.set(selected,name);$("notice").textContent="";refreshNames();
+};
+$("remove").onclick=()=>{saved.delete(selected);$("notice").textContent="";refreshNames()};
+$("open").onclick=()=>$("load").click();
+$("load").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  const data=JSON.parse(await file.text());
+  if(data.seed!==world.seed||data.seal!==world.seal){
+   $("notice").textContent="These places belong to a different world.";return;
+  }
+  if(!Array.isArray(data.places)||!data.places.every(p=>Number.isInteger(p.x)&&Number.isInteger(p.y)&&
+    p.x>=0&&p.x<W&&p.y>=0&&p.y<H&&typeof p.name==="string"&&p.name.trim()&&p.name.length<=55))
+   throw new Error("Invalid place");
+  let added=0;
+  for(const p of data.places){
+   const i=at(p);
+   if(!saved.has(i)){saved.set(i,p.name);added++}
+  }
+  refreshNames();$("notice").textContent="Added "+added+". Existing pins kept.";
+ }catch{$("notice").textContent="Could not read this places file."}
+ finally{e.target.value=""}
+};
+$("download").onclick=()=>{
+ const places=Array.from(saved,([i,name])=>({name,x:i%W,y:Math.floor(i/W)}));
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({seed:world.seed,seal:world.seal,places},null,2)],{type:"application/json"}));
+ a.download="places-"+world.seed+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+drawTerrain();select(selected);
+</script>
+</html>

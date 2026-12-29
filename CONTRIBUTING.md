@@ -1,29 +1,24 @@
-# Contributing
+# Working on World Physics
 
-A useful first contribution is a new mission with a clear physical measurement, at least one feasible plan and a plausible failure mode. Use the existing observation interface for an example player. Add a test where the action appears sensible but the mission fails. Document any new game rule and distinguish it from a simulated measurement.
+Start with a seed and a place you want to understand. Include the seed, coordinates, command and before/after measurements when changing how a world forms. Keep physical predictions, fictional resources and display choices distinct.
 
-## Fast checks
+- [Geology](src/world/geology.rs) creates the realm's physical history. [Ecology](src/world/ecology.rs) computes the living surface.
+- [World settings](src/world/settings.rs) retain that landscape for repeat visits. Keep the saved format and its version in sync.
+- [Cartography](src/cartography/mod.rs) builds the map from those settings. The viewer has no server or external runtime dependency. Keep it usable when opened from disk.
+- [The chemical realm](src/world/chem/realm.rs) follows sampled columns and their element budgets.
+- [The globe](src/world/globe.rs) and [voxel planet](src/world/voxel_planet.rs) connect the detailed region to a planet.
 
-From the repository root, with Python 3.10 or newer, run
-
-```sh
-python3 -m unittest discover -s tests
-python3 -m worldeval demo --task all --element all --rotate
-python3 -m tools.study
-python3 tools/package.py
-python3 dist/worldeval.pyz demo --world survey --element all
-```
-
-The optional wheel build uses `uv build --wheel`. The runner itself uses the Python standard library.
-
-For changes to the Rust generator and reactor, run
+## Focused checks
 
 ```sh
-cargo check --locked --tests
-cargo test --locked --release --example first_iron
-cargo test --locked --release --lib world::makeup::process::tests::
+cargo check --locked --tests --examples
+cargo test --locked --release --bin world-physics
+cargo test --locked --release --lib world::settings::tests::
+cargo run --locked --release -- build 22 sample-22
 ```
 
-The full Rust research suite is computationally intensive and has [known validation failures](docs/SIMULATOR.md). Keep the numerical targets and report any changed outcome. Some ignored experiments create large files. Inspect a specific experiment before running it.
+Open the generated atlas. Verify that the layers switch, navigation changes the selected cell and saved names reload on this world. Repeat with another seed and check that an unrelated places file is refused. The exporter test compares every cell with the locked binary.
 
-Run model tests separately. Share the model identifier, weight revision, serving settings, run configuration and map digest. Keep API keys, private traces, local build files and model weights out of commits. If an action, prompt or grade changes incompatibly, version the protocol and retain a way to interpret prior evidence.
+The broader Rust suite contains long research experiments. See [the validation record](docs/SIMULATOR.md) before interpreting a failure. Retain numerical thresholds and report changes to outcomes. Some ignored experiments create large files.
+
+Keep generated working directories out of commits. Small reviewed examples belong under `docs/`. Work on model clients, missions and scores in [Planet Evals](https://github.com/newjordan/planet-evals).

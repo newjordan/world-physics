@@ -1,22 +1,38 @@
-# Simulator and data
+# How the world is built
 
-The independent Rust library retains the physical systems and tests from the original MIT-licensed project. The project code carries its original attribution in [LICENSE](../LICENSE). The generator needs no game installation, renderer, model server or parent workspace.
+## One seed, several views
 
-## Follow a sample
+The regional builder runs [geology](../src/world/geology.rs) and [ecology](../src/world/ecology.rs) once. It then locks the results with [Settings::cut](../src/world/settings.rs). The interactive atlas and JSON describe those same cells. The PNG sheet also shows the history, plates, geological rainfall field and two cuts through the ground. Climate readings in the interactive atlas come from ecology.
 
-1. [The generator](../examples/generate.rs) builds a seeded world and evolves [the realm](../src/world/chem/realm.rs) for 24 epochs. The model tracks crust, rock layers, elevation, drainage, erosion and chemical inventories across columns.
-2. The realm exporter computes surface trace concentrations from the upper bed's elements and mass. The standalone generator additionally divides each mineral's mass by the top bed's solid mass. The field harness reads that fraction for the iron mission.
-3. [The game](../worldeval/game.py) chooses three land sites and a base, reads the physics data, then applies explicit game rules. The player samples a representative load. It does not deplete the simulated planet or re-run geology each turn.
-4. The Python reactor tracks integer moles using two fixed reactions. It assumes perfect separation and ignores process energy, temperature, impurities and kinetics. The separate [Rust reaction lab](../examples/first_iron.rs) uses the [recipe engine](../src/world/makeup/process.rs) directly. Run `cargo run --release --locked --example first_iron` for paired east/west assays, a fixed-choice control and an overdraw control. The lab uses stylized one-tonne loads and five turns. Its scores are separate from the eight-turn field mission.
+A seed determines the starting conditions. The 16-digit world seal identifies the saved settings. The viewer checks both before adding places from a saved gazetteer. Naming a place only changes the gazetteer. Store the binary with it to preserve the exact simulated terrain if the generator changes.
 
-## Bundled maps
+## Read the atlas
 
-| Map | Columns | Spacing | Origin |
-|---|---:|---:|---|
-| [Default field](../worldeval/fixtures/realm-22-n24.json) | 70 | 24 km | Generated with this standalone crate, seed 22. Includes surface mineral fractions. |
-| [Survey](../worldeval/fixtures/realm-22.json) | 660 | 8 km | Saved realm v1.7 from the earlier simulator, seed 22. [Surface preview](realm-22.png). Lacks mineral fractions. |
+The `world-physics-atlas-1` JSON format stores cells in rows, starting in the northwest. The cell index is `y * width + x`. Use the top-level `fields` list for the order of the entries in each cell. Temperature is recorded in tenths of a degree Celsius. Annual outflow is in thousands of cubic metres. The downstream index is null at an outlet or where the chain ends.
 
-Both are public development maps. Their JSON includes the history and the selected site attributes. They are two resolutions of one seed. The default command took about seven minutes on the development machine after compilation. Use the supplied files for exact replays. New builds and different floating-point environments can change output bytes.
+Cover, soil, province and rock numbers reference the corresponding lookup lists. The six rock readings are samples taken at `depths_m` below the surface. The boundary between two layers can fall between readings. For the full column use the Rust library.
+
+```rust
+use world_physics::world::settings::Settings;
+
+fn main() {
+    let bytes = std::fs::read("world-22/world.bin").unwrap();
+    let world = Settings::open(&bytes).unwrap();
+    let cell = world.cell(54, 171);
+    println!("{} m, {}", cell.height, cell.cover.name());
+    println!("{}", world.rock_under(54, 171, 2000).name());
+}
+```
+
+The landmark finder uses local relief, ice erosion, stream flow, rock and climate. Gem sites and the fantasy lodes inherited from Delve are listed separately in the viewer. Lode names are fictional world-building elements.
+
+## Other scales
+
+The [planet viewer](../examples/planet_view.rs) places the region on the larger globe. Its slice arguments after the seed and grid resolution specify width in kilometres, depth in kilometres, metres per pixel, horizontal offset in kilometres and filename.
+
+The [chemistry generator](../examples/generate.rs) runs the [chemical realm](../src/world/chem/realm.rs) at a configurable column spacing. Each surface trace reading comes from the top bed's element inventory and mass. The mineral fractions give the mass of each mineral divided by the top bed's solid mass. The exporter preserves the chemical run's own elevation and drainage history. Its output is a separate simulation with its own grid. Matching seed numbers alone do not establish a point-by-point correspondence to the atlas.
+
+[Surface sample](realm-22.png) from a 660-column chemical run with seed 22 and 8 km spacing.
 
 ## Scientific provenance
 
@@ -28,7 +44,7 @@ The source preserves citations, numerical inputs, approximations and validation 
 
 ## Validation status for v0.1.0
 
-The eval loader checks column counts, unique locations, finite geometry, nonnegative trace readings, mineral fraction bounds and the two reported balance flags in every recorded epoch. It does not independently prove that the physical predictions match observed planets.
+The physical research tests compare predictions against reference measurements. The atlas export and saved-world tests check consistency between representations. These are different questions.
 
 The broad Rust research suite was interrupted after 202 passes and four reported failures. All four failures reproduced in focused runs on the development machine. Additional failures may exist. The original thresholds remain in place.
 

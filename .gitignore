@@ -10,3 +10,7 @@ __pycache__/
 /build/
 *.egg-info/
 /.ruff_cache/
+
+/world-*/
+/chemistry-*/
+/frames-*/

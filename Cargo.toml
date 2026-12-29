@@ -1,16 +1,17 @@
 [package]
 name = "world-physics"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT"
-description = "Seeded planetary geology, chemistry and interactive agent evaluations"
+description = "Build seeded worlds with geological history, climate, hydrology and living landscapes"
 autotests = false
 publish = false
 
 [dependencies]
 libm = "0.2"
 serde_json = { version = "1", features = ["float_roundtrip"] }
+png = "0.18"
 
 [profile.dev]
 debug = 0

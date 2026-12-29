@@ -1,4 +1,4 @@
-//! Generate a new eval world from the full chemical history. Outputs go to a new directory.
+//! Generate a new world from the full chemical history. Outputs go to a new directory.
 use serde_json::{Value, json};
 use std::{fs, path::PathBuf, sync::Arc};
 use world_physics::world::chem::{
