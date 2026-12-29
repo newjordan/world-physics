@@ -61,6 +61,18 @@ The second import test decodes the 16-bit PNG independently and checks every val
 
 For the offline gallery, set `CHROMIUM_PATH` to a local Chromium executable or install the Playwright browser with `target/fine-import/node_modules/.bin/playwright install chromium`. Run `node target/fine-import/voxel-gallery.cjs target/fine-pack`. The same test accepts the eight regional landscapes. It checks four screen sizes, actual rendered pixels, keyboard controls, display modes, downloads and the fallback without WebGL. No browser or npm packages are needed to generate the assets.
 
+## Godot starter
+
+Run `python3 tests/test_godot_pack.py` to check packaging, the file list, required inputs and repeatability. From the source checkout and an unpacked terrain pack, build and check the example with Godot 4.5.1.
+
+```sh
+python3 tools/godot_pack.py target/fine-pack target/terrain-example
+godot --headless --path target/terrain-example --import
+godot --headless --path target/terrain-example --fixed-fps 60 --script check.gd
+```
+
+Repeat with `target/landscapes` and a new output directory for the original voxel files. The test uses the imported GLBs, actual ground collision, the height rasters and raw blocks. In the rendered example, check a shore, a dry ridge, water toggling, both cameras and a jump. [See the starter guide](integrations/godot/README.md) for controls, exporting and adding new sites. Check a PCK with `godot --headless --main-pack terrain-explorer.pck --fixed-fps 60 --script res://check.gd`. Keep local import caches out of the ZIP.
+
 ## Research tests
 
 The broader Rust suite contains long research experiments. See [the validation record](docs/SIMULATOR.md) before interpreting a failure. Retain numerical thresholds and report changes to outcomes. Some ignored experiments create large files.

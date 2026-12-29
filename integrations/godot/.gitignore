@@ -1,0 +1,4 @@
+.godot/
+*.import
+/tiles/*
+!/tiles/README.md

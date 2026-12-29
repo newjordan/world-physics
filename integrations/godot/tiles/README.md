@@ -1,0 +1,1 @@
+Place each generated tile in its own subdirectory here. Each needs `tile.json`, `blocks.bin` and `terrain.glb`. Include `surface.glb` for smooth ground. Keep the license with each copy. See the [starter guide](../README.md).

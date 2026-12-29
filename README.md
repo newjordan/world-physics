@@ -2,13 +2,21 @@
 
 Build a world from a seed. Follow a river to the sea, find the old volcano underneath a forest or sink a shaft through two kilometres of rock. The landscape grows out of the history of its star, plates, water, ice and living ground.
 
+## Walk on the terrain in Godot
+
+**[Download the editable Godot project](https://github.com/newjordan/world-physics/releases/download/v0.8.0/world-physics-godot.zip)** · **[Starter guide](integrations/godot/README.md)** · **[Run the PCK with Godot](https://github.com/newjordan/world-physics/releases/download/v0.8.0/terrain-explorer.pck)**
+
+Unzip, open `project.godot` in Godot 4.5.1 and press **F5** after import. Fly over four landscapes or walk along the shore. Click anywhere on the terrain and hover over the core to inspect rock and water below that spot. The reusable [WorldTerrain script](integrations/godot/world_terrain.gd) loads the models, builds ground collision and answers height and material queries.
+
+[![Bluewater Cove running in Godot with a terrain sample and its material column](docs/godot-terrain.png)](integrations/godot/README.md)
+
 ## Take a landscape into your project
 
 **[Four fine terrain samples](https://github.com/newjordan/world-physics/releases/download/v0.7.0/world-physics-fine-terrain.zip)** · **[Offline 3D gallery](https://github.com/newjordan/world-physics/releases/download/v0.7.0/fine-terrain.html)** · **[Import guide](docs/SURFACES.md)**
 
 Open Bluewater Cove, hide the lake and switch between smooth terrain and voxels. Each landscape includes both GLB meshes, editable VOX, 16-bit height maps in PNG and R16, ground colour, a water mask and the underlying grid of rock, water and air. Download the ZIP and open `index.html` to explore offline. The assets include the MIT license.
 
-[![Bluewater Cove in the fine terrain gallery with height, colour and water maps](docs/fine-terrain.png)](https://github.com/newjordan/world-physics/releases/download/v0.7.0/fine-terrain.html)
+[Preview the offline gallery](docs/fine-terrain.png)
 
 The generator can model erosion on a 16 m grid. This command recreates Bluewater Cove from World 22. The first run can take minutes. Replace `--fine --cache target/erosion` with `--surface` for a quick version using the regional heights.
 
