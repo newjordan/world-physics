@@ -8,6 +8,8 @@ Open the [offline gallery](https://github.com/newjordan/world-physics/releases/d
 
 The gallery works from disk. Drag or use the arrow keys with the terrain focused. Use the wheel or + and − to zoom and Home to reset. Try **Hide water** on Emerald Inlet. Under **Materials, raw data and generation** you can see the source materials and copy the command for that tile. The 3D view uses WebGL 2. Gallery downloads use the browser's gzip decompressor. If either feature is unavailable, the ZIP includes the previews and all original files.
 
+For a matching smooth mesh, colour map, water mask and 16-bit heights, use [the fine terrain guide](https://github.com/newjordan/world-physics/blob/v0.7.0/docs/SURFACES.md). From v0.7.0, append `--surface` to keep the regional ground or `--fine` to run the 16 m erosion model.
+
 ## Make a tile
 
 Use Rust 1.95 or newer. To reproduce the published samples, use [World Physics v0.6.0](https://github.com/newjordan/world-physics/tree/v0.6.0). From the source checkout, try

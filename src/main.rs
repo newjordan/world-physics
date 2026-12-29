@@ -6,7 +6,9 @@ use world_physics::world::geology::inside;
 const HELP: &str = "World Physics · generate and explore a world
 
   world-physics build SEED NEW_DIRECTORY    Offline atlas, map, data and saved world
-  world-physics voxels SEED X Y NEW_DIRECTORY [METRES [SIDE [BOTTOM_M]]]   Export VOX, GLB and raw blocks
+  world-physics voxels SEED X Y NEW_DIRECTORY [METRES [SIDE [BOTTOM_M]]] [--surface | --fine [--cache DIR]]
+      Export VOX, GLB and raw blocks. Add --surface for heightmaps and a smooth mesh,
+      or --fine for these files with 16 m erosion modelling (can take minutes).
   world-physics chemistry SEED KM NEW_DIRECTORY    Chemical atlas and rock cores (4..48 km spacing)
   world-physics cores CORES.json NEW.html  Reopen chemical cores without a simulation
   world-physics site SEED X Y              Geological history at a map cell

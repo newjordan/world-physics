@@ -4,17 +4,19 @@ Build a world from a seed. Follow a river to the sea, find the old volcano under
 
 ## Take a landscape into your project
 
-**[Download eight voxel landscapes](https://github.com/newjordan/world-physics/releases/download/v0.6.0/world-physics-voxels.zip)** · **[Browse the 3D gallery offline](https://github.com/newjordan/world-physics/releases/download/v0.6.0/voxel-gallery.html)**
+**[Four fine terrain samples](https://github.com/newjordan/world-physics/releases/download/v0.7.0/world-physics-fine-terrain.zip)** · **[Offline 3D gallery](https://github.com/newjordan/world-physics/releases/download/v0.7.0/fine-terrain.html)** · **[Import guide](docs/SURFACES.md)**
 
-Open the gallery in a browser. Orbit a mountain, hide the water to inspect the seabed or save a single model. Each landscape includes an editable VOX, a GLB mesh with named materials, a transparent PNG and the underlying 128³ grid of rock, water and air. The ZIP includes the MIT license and a guide to the data.
+Open Bluewater Cove, hide the lake and switch between smooth terrain and voxels. Each landscape includes both GLB meshes, editable VOX, 16-bit height maps in PNG and R16, ground colour, a water mask and the underlying grid of rock, water and air. Download the ZIP and open `index.html` to explore offline. The assets include the MIT license.
 
-[![Emerald Inlet, a forested rise above a shallow sea, open in the 3D landscape gallery](docs/voxel-gallery.png)](https://github.com/newjordan/world-physics/releases/download/v0.6.0/voxel-gallery.html)
+[![Bluewater Cove in the fine terrain gallery with height, colour and water maps](docs/fine-terrain.png)](https://github.com/newjordan/world-physics/releases/download/v0.7.0/fine-terrain.html)
 
-Use the generator to cut your own tile from any regional atlas. This command recreates Emerald Inlet from World 22. [See the voxel guide](docs/VOXELS.md) for scale, coordinates and a Python example.
+The generator can model erosion on a 16 m grid. This command recreates Bluewater Cove from World 22. The first run can take minutes. Replace `--fine --cache target/erosion` with `--surface` for a quick version using the regional heights.
 
 ```sh
-cargo run --release --locked -- voxels 22 88 32 my-inlet 40
+cargo run --release --locked -- voxels 22 51 171 tile-cove 12 --fine --cache target/erosion
 ```
+
+For more places, [download eight regional voxel landscapes](https://github.com/newjordan/world-physics/releases/download/v0.6.0/world-physics-voxels.zip) or [browse the original gallery](https://github.com/newjordan/world-physics/releases/download/v0.6.0/voxel-gallery.html). The [voxel guide](docs/VOXELS.md) covers custom crops, material IDs and working with the raw blocks in Python.
 
 ## Explore the regional atlases
 

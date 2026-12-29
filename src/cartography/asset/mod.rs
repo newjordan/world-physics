@@ -2,6 +2,7 @@
 //! Rendering can tint exposed ground without changing the gameplay data.
 mod mesh;
 mod preview;
+mod surface;
 mod vox;
 
 use serde_json::json;
@@ -217,7 +218,8 @@ impl Tile {
         }
     }
 
-    fn save(&self, s: &Settings, center: [i32; 2], dir: &Path) -> Result<()> {
+    fn save(&self, v: &Voxels, center: [i32; 2], dir: &Path, surface: bool) -> Result<()> {
+        let s = &v.s;
         let mut raw = [0_u32; 256];
         let mut shown = raw;
         for (&m, &p) in self.blocks.iter().zip(&self.paint) {
@@ -238,7 +240,7 @@ impl Tile {
         let (glb, quads) = mesh::encode(self);
         fs::write(dir.join("terrain.glb"), glb)?;
         preview::save(self, &dir.join("preview.png"))?;
-        let meta = json!({
+        let mut meta = json!({
             "format":"world-physics-voxel-1","seed":s.seed,"seal":format!("{:016x}",s.seal),
             "requested_cell":center,"origin_m":self.origin,"step_m":self.step,"side":self.n,
             "axis":["east","south","up"],"grid":"blocks.bin","type":"u8","order":"x + side * (y + side * z)",
@@ -246,6 +248,9 @@ impl Tile {
             "glb_origin_m":[self.origin[0]+self.n as i32*self.step/2,self.origin[1]+self.n as i32*self.step/2,self.origin[2]],
             "quads":quads,"palette":palette,
         });
+        if surface {
+            meta["surface"] = surface::export(v, self, dir)?;
+        }
         fs::write(dir.join("tile.json"), serde_json::to_vec_pretty(&meta)?)?;
         fs::write(dir.join("LICENSE"), include_str!("../../../LICENSE"))?;
         println!(
@@ -261,9 +266,26 @@ impl Tile {
 }
 
 pub(crate) fn run(args: &[String]) -> Result<()> {
+    const USAGE: &str = "usage: voxels SEED X Y NEW_DIRECTORY [METRES [SIDE [BOTTOM_M]]] [--surface | --fine [--cache DIR]]";
+    let first_flag = args
+        .iter()
+        .position(|a| a.starts_with("--"))
+        .unwrap_or(args.len());
+    let (args, flags) = args.split_at(first_flag);
     if !(5..=8).contains(&args.len()) {
-        return Err("usage: voxels SEED X Y NEW_DIRECTORY [METRES [SIDE [BOTTOM_M]]]".into());
+        return Err(USAGE.into());
     }
+    let (surface, fine, cache) = match flags {
+        [] => (false, false, None),
+        [f] if f == "--surface" => (true, false, None),
+        [f] if f == "--fine" => (true, true, None),
+        [f, c, dir]
+            if f == "--fine" && c == "--cache" && !dir.is_empty() && !dir.starts_with("--") =>
+        {
+            (true, true, Some(Path::new(dir)))
+        }
+        _ => return Err(USAGE.into()),
+    };
     let seed = args[1].parse()?;
     let center = [args[2].parse()?, args[3].parse()?];
     if !(0..MAP_W).contains(&center[0]) || !(0..MAP_H).contains(&center[1]) {
@@ -286,14 +308,28 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
     if bottom.is_some_and(|z| !(-6000..=12000).contains(&z)) {
         return Err("choose a bottom from -6000 to 12000 metres".into());
     }
-    let v = Voxels::new(
+    if let Some(root) = cache {
+        if root.starts_with(dir) || (root.exists() && !root.is_dir()) {
+            return Err("choose a cache directory separate from the new output directory".into());
+        }
+    }
+    let mut v = Voxels::new(
         Arc::new(Settings::lock(seed)?),
         Spec {
             vox_m: f64::from(step),
             ..Spec::default()
         },
     );
-    Tile::sample(&v, center, step, n, bottom)?.save(&v.s, center, dir)
+    if fine {
+        let cache = cache.map(|root| root.join(format!("{:016x}", v.s.seal)));
+        if let Some(d) = &cache {
+            fs::create_dir_all(d)?;
+        }
+        eprintln!("Sampling the 16 m erosion grid. New terrain can take several minutes.");
+        v = v.with_fine(cache);
+    }
+    let tile = Tile::sample(&v, center, step, n, bottom)?;
+    tile.save(&v, center, dir, surface)
 }
 
 #[cfg(test)]
@@ -357,6 +393,10 @@ mod tests {
             "voxels 22 0 0 out 1 193",
             "voxels 22 0 0 out 20 33",
             "voxels 22 1 1 .",
+            "voxels 22 1 1 out --cache name",
+            "voxels 22 1 1 out --fine --cache out/subdir",
+            "voxels 22 1 1 out --fine --cache",
+            "voxels 22 1 1 out --fine --surface",
         ] {
             let words = args
                 .split_whitespace()

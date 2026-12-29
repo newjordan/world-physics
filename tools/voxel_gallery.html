@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Voxel landscapes · World Physics</title>
+<title>__TITLE__ · World Physics</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:light;--ink:#193934;--muted:#54645f;--paper:#f7f6ef;--line:#cdd3c9;--accent:#006353}
@@ -53,6 +53,16 @@ summary{cursor:pointer;color:var(--accent);font-weight:600}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#e9ece3;padding:13px;font-size:13px}
 #materials{display:flex;flex-wrap:wrap;gap:7px 15px;font-size:13px;margin:16px 0}
 #materials i{display:inline-block;width:13px;height:13px;border-radius:2px;margin-right:6px;vertical-align:-2px}
+.mode{display:flex;gap:3px;padding:3px;border-radius:6px;background:#dde4da}
+.mode button{border:0;padding:6px 13px;font-size:14px;min-height:32px;font-weight:600}
+.mode button[aria-pressed=true]{background:#fffef8;box-shadow:0 1px 2px #24372933}
+#maps{margin:22px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+#maps p{color:var(--muted);font-size:13px;margin:8px 0}
+#maps button{display:flex;justify-content:space-between;width:100%;align-items:center;font-size:13px;padding:5px 8px;text-align:left;margin-bottom:5px;gap:9px}
+#maps img{width:43px;border-radius:3px}
+#maps button span{flex:1}
+#maps button:after{content:"↓";font-size:17px}
+#maps h2{margin:0 0 8px}
 footer{border-top:1px solid var(--line);padding-top:10px;font-size:13px;color:var(--muted)}
 #error{color:#9d4413}
 @media(max-width:1040px){
@@ -63,8 +73,16 @@ nav{display:flex;overflow:auto;padding:3px}
 nav button{min-width:192px;grid-template-columns:51px 1fr;gap:6px}
 nav img{height:44px}
 nav span{font-size:13px}
+.content{grid-template-areas:"nav" "main" "resources"}
+aside{display:contents}
+#navigation{grid-area:nav;min-width:0}
+section{grid-area:main}
+#maps{grid-area:resources;margin:0}
+#files{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+#maps button{margin:0}
 }
 @media(max-width:680px){
+#files{grid-template-columns:1fr}
 main{padding-top:10px}header{padding-bottom:6px;font-size:13px}
 header b{font-size:10px;letter-spacing:1px}
 button,.tools button{min-height:44px}
@@ -80,12 +98,26 @@ footer{gap:2px}footer button{padding-left:0}
 </head>
 <body>
 <main>
-<header><b>World Physics &nbsp;/&nbsp; Voxel landscapes</b><button data-file="LICENSE">MIT license</button></header>
+<header><b>World Physics &nbsp;/&nbsp; __TITLE__</b><button data-file="LICENSE">MIT license</button></header>
 <div class="content">
-<aside><h2>Eight landscapes</h2><nav id="list" aria-label="Choose a landscape"></nav></aside>
+<aside><div id="navigation"><h2>__COUNT__ landscapes</h2><nav id="list" aria-label="Choose a landscape"></nav></div>
+<div id="maps" hidden>
+<h2>Terrain maps</h2>
+<div id="files">
+<button data-file="height.png"><img id="heightMap" alt=""><span>Height · 16-bit PNG</span></button>
+<button data-file="color.png"><img id="colorMap" alt=""><span>Colour · RGB</span></button>
+<button data-file="water.png"><img id="waterMap" alt=""><span>Water mask</span></button>
+<button data-file="height.r16"><span>Raw height · R16</span></button>
+</div>
+<p id="resolution"></p><p id="heightScale"></p>
+</div></aside>
 <section>
 <div class="row"><div><div class="locator" id="locator"></div><h1 id="name"></h1></div>
-<div class="actions"><button class="primary" data-file="terrain.glb">Save GLB</button><button data-file="terrain.vox">Save VOX</button></div></div>
+<div class="actions"><button class="primary" id="mesh" data-file="terrain.glb">Save GLB</button><button data-file="terrain.vox">Save VOX</button></div></div>
+<div id="switcher" class="row" hidden style="margin-top:12px">
+<div class="mode" role="group" aria-label="Display terrain as">
+<button id="smooth" aria-pressed="true">Smooth</button><button id="voxel" aria-pressed="false">Voxels</button>
+</div><span id="modeHint" class="locator"></span></div>
 <figure>
 <img id="still" alt="">
 <canvas id="view" hidden tabindex="0" aria-label="Orbit terrain with arrow keys, zoom with plus or minus, reset with Home"></canvas>
@@ -102,6 +134,7 @@ footer{gap:2px}footer button{padding-left:0}
 <div id="materials"></div>
 <p>The 128³ grid keeps the original material IDs. X runs east, Y south and Z up. A byte at x + 128 × (y + 128 × z) gives one material. Zero is air.</p>
 <div class="actions"><button data-file="blocks.bin">Save blocks.bin</button><button data-file="tile.json">Save tile.json</button><button id="png">Save preview</button></div>
+<p id="notes" hidden>Both models cover the same ground. The smooth surface follows the terrain under the water. Caves and buried layers are in the voxel grid. In the water mask, black is dry, grey is fresh water and white is sea. Fine generation can take several minutes.</p>
 <p>Run from the World Physics source checkout with an unused output directory.</p>
 <pre id="command"></pre>
 </details>
@@ -117,10 +150,12 @@ const $=id=>document.getElementById(id);
 const canvas=$("view"), gl=canvas.getContext("webgl2",{alpha:true,antialias:true});
 const thumb=t=>"data:image/png;base64,"+t.preview;
 let current,seq=0,program,model,drag,angle,elevation,zoom,wet;
+let smooth=Boolean(tiles[0].meta.surface);
 function reset(){angle=Math.PI/4;elevation=0.57;zoom=1}
 function alertUser(err){$("error").hidden=false;$("error").textContent=err}
 async function unpack(t,file){
  const bytes=Uint8Array.from(atob(t.files[file]),c=>c.charCodeAt(0));
+ if(file.endsWith(".png"))return bytes.buffer;
  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
  return await new Response(stream).arrayBuffer();
 }
@@ -132,7 +167,8 @@ for(const b of document.querySelectorAll("[data-file]"))b.onclick=async()=>{
  try{
  const blob=new Blob([await unpack(t,file)],{type:"application/octet-stream"});
  const url=URL.createObjectURL(blob);
- save(url,file.startsWith("terrain.")?t.slug+file.slice(7):file);
+ const name=file.startsWith("terrain.")?t.slug+file.slice(7):file;
+ save(url,t.meta.surface&&!file.startsWith("terrain.")&&file!=="LICENSE"?t.slug+"-"+name:name);
  setTimeout(()=>URL.revokeObjectURL(url),2000);
  }catch{alertUser("This browser cannot decompress the files. Extract the landscape ZIP to get the originals.")}
 };
@@ -149,7 +185,8 @@ function shaders(){
  layout(location=1) in vec3 normal;
  uniform vec4 camera;
  uniform vec4 view;
- uniform vec3 ink;
+ layout(location=2) in vec3 tint;
+ uniform bool smoothMode;
  out vec3 shade;
  void main(){
   vec3 point=pos-vec3(0.0,view.w,0.0);
@@ -157,7 +194,11 @@ function shaders(){
   float depth=point.x*camera.y+point.z*camera.x;
   gl_Position=vec4(horizontal*view.x,(point.y*camera.z-depth*camera.w)*view.y,
    -(point.y*camera.w+depth*camera.z)*view.z,1.0);
-  shade=ink*(0.79+dot(normal,vec3(-0.13,0.28,0.11)));
+  if(smoothMode){
+   vec3 ink=mix(12.92*tint,1.055*pow(tint,vec3(1.0/2.4))-0.055,greaterThan(tint,vec3(0.0031308)));
+   float light=0.64+0.60*max(0.,dot(normal,normalize(vec3(-0.79,0.63,0.31))));
+   shade=ink*light;
+  }else shade=tint*(0.79+dot(normal,vec3(-0.13,0.28,0.11)));
  }`);
  compile(gl.FRAGMENT_SHADER,`#version 300 es
  precision highp float; in vec3 shade; out vec4 result;
@@ -176,16 +217,17 @@ function upload(t,bytes){
  function send(target){
   const b=gl.createBuffer();gl.bindBuffer(target,b);gl.bufferData(target,bin,gl.STATIC_DRAW);return b;
  }
- let height=0;
+ let high=-Infinity,low=Infinity;
  const palette=new Map(t.meta.palette.map(p=>[p.id,p.srgb.map(v=>v/255)]));
  for(const mesh of doc.meshes)for(const p of mesh.primitives){
   const pos=doc.accessors[p.attributes.POSITION],norm=doc.accessors[p.attributes.NORMAL],idx=doc.accessors[p.indices];
-  height=Math.max(height,pos.max[1]);
+  high=Math.max(high,pos.max[1]);low=Math.min(low,pos.min[1]);
   const offset=a=>doc.bufferViews[a.bufferView].byteOffset;
-  parts.push({water:mesh.name==="Water",pos:offset(pos),norm:offset(norm),idx:offset(idx),count:idx.count,
-    rgb:palette.get(doc.materials[p.material].extras.palette_id)});
+  parts.push({water:mesh.name.startsWith("Water"),pos:offset(pos),norm:offset(norm),idx:offset(idx),count:idx.count,
+    color:p.attributes.COLOR_0===undefined?null:offset(doc.accessors[p.attributes.COLOR_0]),
+    rgb:palette.get(doc.materials[p.material].extras?.palette_id)});
  }
- return {height,parts,vertices:send(gl.ARRAY_BUFFER),indices:send(gl.ELEMENT_ARRAY_BUFFER)};
+ return {height:high-low,middle:(high+low)/2,parts,vertices:send(gl.ARRAY_BUFFER),indices:send(gl.ELEMENT_ARRAY_BUFFER)};
 }
 function draw(){
  if(!model||canvas.hidden)return;
@@ -197,19 +239,35 @@ function draw(){
  const c=Math.cos(elevation),s=Math.sin(elevation),d=current.meta.step_m*current.meta.side;
  const scale=1.85*zoom/Math.max(1.4143*d*h/w,model.height*c+1.4143*d*s);
  gl.uniform4f(loc("camera"),Math.cos(angle),Math.sin(angle),c,s);
- gl.uniform4f(loc("view"),scale*h/w,scale,0.72/d,model.height/2);
+ gl.uniform4f(loc("view"),scale*h/w,scale,0.72/d,model.middle);
+ gl.uniform1i(loc("smoothMode"),smooth?1:0);
  gl.bindBuffer(gl.ARRAY_BUFFER,model.vertices);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,model.indices);
  gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);
  for(const p of model.parts){
   if(p.water&&!wet)continue;
-  gl.uniform3fv(loc("ink"),p.rgb);
+  if(p.color!==null){
+   gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,3,gl.FLOAT,false,0,p.color);
+  }else{gl.disableVertexAttribArray(2);gl.vertexAttrib3fv(2,p.rgb)}
   gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,p.pos);
   gl.vertexAttribPointer(1,3,gl.FLOAT,false,0,p.norm);
   gl.drawElements(gl.TRIANGLES,p.count,gl.UNSIGNED_INT,p.idx);
  }
 }
-async function select(t){
- const id=++seq;current=t;reset();wet=true;
+async function select(t,keep=false){
+ const id=++seq;current=t;
+ if(!keep){reset();wet=true}
+ const surface=t.meta.surface;
+ for(const el of ["maps","switcher","notes"])$(el).hidden=!surface;
+ if(surface){
+  $("smooth").setAttribute("aria-pressed",smooth);
+  $("voxel").setAttribute("aria-pressed",!smooth);
+  $("mesh").dataset.file=smooth?"surface.glb":"terrain.glb";
+  $("mesh").textContent=smooth?"Save smooth GLB":"Save voxel GLB";
+  $("modeHint").textContent=smooth?"16 m erosion grid":"Solid material grid";
+  $("resolution").textContent=surface.side+" × "+surface.side+" samples at "+surface.spacing_m+" m intervals";
+  $("heightScale").textContent="Black = "+surface.height_base_m+" m · White = "+(surface.height_base_m+surface.height_range_m)+" m";
+  for(const key of ["height","color","water"])$(key+"Map").src="data:image/png;base64,"+t.files[key+".png"];
+ }
  for(const [i,btn] of Array.from($("list").children).entries())btn.setAttribute("aria-pressed",tiles[i]===t);
  const m=t.meta;
  $("name").textContent=t.name;
@@ -223,15 +281,15 @@ async function select(t){
   const label=document.createElement("span"),ink=document.createElement("i");
   ink.style.background="rgb("+p.srgb.join(",")+")";label.append(ink,p.name+" · "+p.id);$("materials").append(label);
  }
- $("command").textContent=["cargo run --release --locked -- voxels",m.seed,...m.requested_cell,"tile-"+t.slug,m.step_m].join(" ");
- $("water").textContent="Hide water";$("error").hidden=true;
+ $("command").textContent=["cargo run --release --locked -- voxels",m.seed,...m.requested_cell,"tile-"+t.slug,m.step_m].join(" ")+(surface?" --fine --cache target/erosion":"");
+ $("water").textContent=wet?"Hide water":"Show water";$("error").hidden=true;
  $("still").src=thumb(t);$("still").alt=t.name+" isometric preview";$("still").hidden=false;canvas.hidden=true;
  $("hint").textContent="Preparing model…";
  for(const b of document.querySelectorAll(".tools button"))b.disabled=true;
  try{
   if(!gl)throw Error("WebGL unavailable");
   if(!program)program=shaders();
-  const bytes=await unpack(t,"terrain.glb");
+  const bytes=await unpack(t,$("mesh").dataset.file);
   if(id!==seq)return;
   if(model){gl.deleteBuffer(model.vertices);gl.deleteBuffer(model.indices)}
   model=upload(t,bytes);canvas.hidden=false;$("still").hidden=true;
@@ -244,8 +302,16 @@ async function select(t){
   $("hint").textContent="Static preview · Live 3D requires WebGL 2 and gzip support";
  }
 }
+function mode(next){
+ if(smooth===next)return;
+ smooth=next;
+ if(smooth)elevation=Math.max(.12,elevation);
+ select(current,true);
+}
+$("smooth").onclick=()=>mode(true);
+$("voxel").onclick=()=>mode(false);
 function magnify(f){zoom=Math.max(.5,Math.min(5,zoom*f));draw()}
-function orbit(dx,dy){angle+=dx;elevation=Math.min(1.57,Math.max(-.6,elevation+dy));draw()}
+function orbit(dx,dy){angle+=dx;elevation=Math.min(1.57,Math.max(smooth?.12:-.6,elevation+dy));draw()}
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e};
 canvas.onlostpointercapture=()=>drag=null;
 canvas.onpointermove=e=>{if(drag){orbit((drag.clientX-e.clientX)*.008,(e.clientY-drag.clientY)*.008);drag=e}};

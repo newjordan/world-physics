@@ -119,13 +119,13 @@ impl Geometry {
 }
 
 #[derive(Default)]
-struct Buffer {
+pub(super) struct Buffer {
     bytes: Vec<u8>,
     views: Vec<Value>,
     accessors: Vec<Value>,
 }
 impl Buffer {
-    fn push(&mut self, indices: bool, words: impl Iterator<Item = [u8; 4]>) -> usize {
+    pub(super) fn push(&mut self, indices: bool, words: impl Iterator<Item = [u8; 4]>) -> usize {
         let offset = self.bytes.len();
         self.bytes.extend(words.flatten());
         let len = self.bytes.len() - offset;
@@ -140,7 +140,7 @@ impl Buffer {
 }
 
 /// IEC sRGB palette bytes become linear baseColorFactor components.
-fn linear(c: u8) -> f64 {
+pub(super) fn linear(c: u8) -> f64 {
     let s = f64::from(c) / 255.;
     if s <= 0.04045 {
         s / 12.92
@@ -157,17 +157,7 @@ pub(super) fn encode(t: &Tile) -> (Vec<u8>, usize) {
     let mut groups = [Vec::new(), Vec::new()];
     let mut count = 0;
     for (id, g) in parts {
-        let mut lo = [f32::INFINITY; 3];
-        let mut hi = [f32::NEG_INFINITY; 3];
-        for p in &g.pos {
-            for i in 0..3 {
-                lo[i] = lo[i].min(p[i]);
-                hi[i] = hi[i].max(p[i]);
-            }
-        }
-        let pos = buf.push(false, g.pos.into_iter().flatten().map(f32::to_le_bytes));
-        buf.accessors[pos]["min"] = json!(lo);
-        buf.accessors[pos]["max"] = json!(hi);
+        let pos = buf.positions(&g.pos);
         let normal = buf.push(false, g.normals.into_iter().flatten().map(f32::to_le_bytes));
         count += g.indices.len() / 6;
         let indices = buf.push(true, g.indices.into_iter().map(u32::to_le_bytes));
@@ -187,23 +177,61 @@ pub(super) fn encode(t: &Tile) -> (Vec<u8>, usize) {
             meshes.push(json!({"name":name,"primitives":parts}));
         }
     }
-    let doc = json!({"asset":{"version":"2.0","generator":"World Physics","copyright":"World Physics contributors and angelX contributors (MIT)"},
+    (buf.glb(nodes, meshes, materials), count)
+}
+
+impl Buffer {
+    pub(super) fn positions(&mut self, positions: &[[f32; 3]]) -> usize {
+        let mut lo = [f32::INFINITY; 3];
+        let mut hi = [f32::NEG_INFINITY; 3];
+        for p in positions {
+            for i in 0..3 {
+                lo[i] = lo[i].min(p[i]);
+                hi[i] = hi[i].max(p[i]);
+            }
+        }
+        let pos = self.push(
+            false,
+            positions.iter().flatten().copied().map(f32::to_le_bytes),
+        );
+        self.accessors[pos]["min"] = json!(lo);
+        self.accessors[pos]["max"] = json!(hi);
+        pos
+    }
+    pub(super) fn uv(&mut self, coords: &[[f32; 2]]) -> usize {
+        let id = self.push(
+            false,
+            coords.iter().flatten().copied().map(f32::to_le_bytes),
+        );
+        self.accessors[id]["type"] = json!("VEC2");
+        self.accessors[id]["count"] = json!(coords.len());
+        id
+    }
+    pub(super) fn glb(
+        self,
+        nodes: Vec<Value>,
+        meshes: Vec<Value>,
+        materials: Vec<Value>,
+    ) -> Vec<u8> {
+        let buf = self;
+        let doc = json!({"asset":{"version":"2.0","generator":"World Physics","copyright":"World Physics contributors and angelX contributors (MIT)"},
         "scene":0,"scenes":[{"nodes":(0..nodes.len()).collect::<Vec<_>>()}],"nodes":nodes,"meshes":meshes,
         "materials":materials,"buffers":[{"byteLength":buf.bytes.len()}],"bufferViews":buf.views,"accessors":buf.accessors});
-    let mut text = serde_json::to_vec(&doc).unwrap();
-    while text.len() % 4 != 0 {
-        text.push(b' ')
+        let mut text = serde_json::to_vec(&doc).unwrap();
+        while text.len() % 4 != 0 {
+            text.push(b' ')
+        }
+        let mut glb = Vec::new();
+        glb.extend(b"glTF");
+        glb.extend(2_u32.to_le_bytes());
+        glb.extend(((28 + text.len() + buf.bytes.len()) as u32).to_le_bytes());
+        for (tag, bytes) in [(b"JSON", text), (b"BIN\0", buf.bytes)] {
+            glb.extend((bytes.len() as u32).to_le_bytes());
+            glb.extend(tag);
+            glb.extend(bytes);
+        }
+        glb
     }
-    let mut glb = Vec::new();
-    glb.extend(b"glTF");
-    glb.extend(2_u32.to_le_bytes());
-    glb.extend(((28 + text.len() + buf.bytes.len()) as u32).to_le_bytes());
-    for (tag, bytes) in [(b"JSON", text), (b"BIN\0", buf.bytes)] {
-        glb.extend((bytes.len() as u32).to_le_bytes());
-        glb.extend(tag);
-        glb.extend(bytes);
-    }
-    (glb, count)
 }
 
 #[cfg(test)]

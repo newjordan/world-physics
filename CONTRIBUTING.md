@@ -43,6 +43,24 @@ npm install --prefix target/voxel-import --no-save --ignore-scripts three@0.188.
 node target/voxel-import/voxel-import.mjs target/landscapes/*/
 ```
 
+## Fine terrain
+
+Build the release binary first. The [surface guide](docs/SURFACES.md) explains both the quick regional export and the 16 m solver. Use a fresh pack directory each time. Reusing the optional cache avoids solving the same terrain again.
+
+```sh
+cargo build --release --locked
+python3 tools/voxel_pack.py target/fine-pack --fine --cache target/erosion
+mkdir -p target/fine-import
+cp tests/voxel-import.mjs tests/surface-import.mjs tests/browser/voxel-gallery.cjs target/fine-import/
+npm install --prefix target/fine-import --no-save --ignore-scripts three@0.188.0 gltf-validator@2.0.0-dev.3.10 pngjs@7.0.0 playwright@1.66.1
+node target/fine-import/voxel-import.mjs target/fine-pack/*/
+node target/fine-import/surface-import.mjs target/fine-pack/*/
+```
+
+The second import test decodes the 16-bit PNG independently and checks every value against R16 and the GLB. It verifies ground and water triangles, outward-facing cut sides, normals, UV coordinates, vertex colours and correspondence with the underlying voxel grid. The Rust tests exercise shared boundaries and terrain below sea level.
+
+For the offline gallery, set `CHROMIUM_PATH` to a local Chromium executable or install the Playwright browser with `target/fine-import/node_modules/.bin/playwright install chromium`. Run `node target/fine-import/voxel-gallery.cjs target/fine-pack`. The same test accepts the eight regional landscapes. It checks four screen sizes, actual rendered pixels, keyboard controls, display modes, downloads and the fallback without WebGL. No browser or npm packages are needed to generate the assets.
+
 ## Research tests
 
 The broader Rust suite contains long research experiments. See [the validation record](docs/SIMULATOR.md) before interpreting a failure. Retain numerical thresholds and report changes to outcomes. Some ignored experiments create large files.
