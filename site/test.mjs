@@ -137,6 +137,7 @@ await withBrowser(async (browser, base) => {
       await ready("tile");
       assert.equal(await page.locator("h1").innerText(), "Amber Wood");
     }
+    await collection(page, base, width, ready);
     assert.deepEqual(errors, []);
     console.log(width, "px", fallback ? "static fallback" : "interactive", "OK");
     await page.close();
@@ -149,6 +150,71 @@ await withBrowser(async (browser, base) => {
   assert.equal(await plain.locator("#sample").getAttribute("href"), "snowline.zip");
   assert.equal(await plain.locator("#tile img").getAttribute("src"), "previews/snowline-smooth.webp");
   assert.ok(!(await plain.locator("#copy").isVisible()));
+  await plain.goto(base + "nature.html#fir");
+  assert.equal(await plain.locator(".specimens a:visible").count(), 12);
+  assert.equal(await plain.locator("#fir a").getAttribute("href"), "fir.zip");
+  assert.equal(await plain.locator(".portrait button:visible").count(), 0);
   await plain.close();
   console.log("Standalone HTML without JavaScript OK");
 }, process.argv[2]);
+
+async function collection(page, base, width, ready) {
+  const url = base + "nature.html";
+  const requests = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/models/prop-")) requests.push(r.url());
+  });
+  if (width === 390) await page.locator(".nature-link").tap();
+  else await page.goto(url);
+  await page.waitForURL(url);
+  for (const [group, count] of [
+    ["trees", 6],
+    ["plants", 3],
+    ["rocks", 3],
+    ["all", 12],
+  ]) {
+    await page.locator(".filters [data-group=" + group + "]").click();
+    assert.equal(await page.locator(".specimens li:visible").count(), count);
+  }
+  assert.equal(requests.length, 0, "Browsing stills should never download 3D files");
+  async function download(selector, name) {
+    const [file] = await Promise.all([page.waitForEvent("download"), page.locator(selector).click()]);
+    assert.equal(file.suggestedFilename(), name);
+    assert.ok((await readFile(await file.path())).equals(await readFile(root + name)));
+  }
+  if (width === 1440) await download(".bundle a[download]", "nature.zip");
+  const ids =
+    width === 1440
+      ? await page.locator(".specimens li").evaluateAll((items) => items.map((i) => i.id))
+      : ["maple"];
+  for (const id of ids) {
+    const card = page.locator("#" + id);
+    if (width === 390) await card.locator("button").tap();
+    else await card.locator("button").click();
+    await ready("object");
+    assert.equal(page.url(), url + "#" + id);
+    assert.equal(await page.locator("#name").innerText(), await card.locator("h2").innerText());
+    assert.equal(await page.locator("#object img").getAttribute("src"), "previews/prop-" + id + ".webp");
+    assert.equal(await page.locator("#sample").evaluate((a) => a.href), base + id + ".zip");
+    if (width === 1440) await download("#sample", id + ".zip");
+    if (id === "maple") {
+      await page.locator("#copy").click();
+      if (width === 320) assert.equal(await page.locator("#address").inputValue(), url + "#maple");
+      else {
+        await page.getByText("Copied!", { exact: true }).waitFor();
+        assert.equal(await page.evaluate(() => window.copiedLink), url + "#maple");
+      }
+    }
+    if (width === 390) await page.goBack();
+    else await page.keyboard.press("Escape");
+    await page.waitForURL(url);
+    await page.locator("dialog").waitFor({ state: "hidden" });
+  }
+  if (width === 320) assert.equal(requests.length, 0);
+  await page.goto(url + "#basalt");
+  await page.locator("#object[data-item=basalt]").waitFor();
+  await ready("object");
+  assert.equal(await page.locator("#name").innerText(), "Basalt columns");
+  await page.locator(".dismiss").click();
+  await page.waitForURL(url);
+}

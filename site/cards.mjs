@@ -58,4 +58,32 @@ await withBrowser(async (browser, base) => {
     await page.evaluate((place) => window.renderCard(place), place);
     await page.screenshot({ path: root + "previews/" + place.id + ".jpg", type: "jpeg", quality: 94 });
   }
+
+  // The same lit GLB renders appear on the collection page.
+  await page.evaluate(async () => {
+    document.querySelector("canvas").remove();
+    document.querySelector(".label").textContent = "World 22   /   Collection";
+    document.querySelector("h1").textContent = "Plants and rocks";
+    document.querySelector("p").textContent = "12 free voxel models";
+    document.querySelector("footer").textContent = "GLB + VOX + PNG";
+    const layout = [
+      ["fir", 485, 44, 443],
+      ["palm", 834, 110, 390],
+      ["maple", 675, 105, 423],
+      ["granite", 495, 356, 222],
+      ["shrub", 842, 395, 184],
+      ["cactus", 962, 313, 244],
+    ];
+    await Promise.all(
+      layout.map(async ([id, left, top, width]) => {
+        const img = new Image();
+        img.src = "previews/prop-" + id + ".webp";
+        img.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${width}px;filter:drop-shadow(0 16px 18px #00161ce0)`;
+        document.body.append(img);
+        await img.decode();
+      }),
+    );
+    await document.fonts.ready;
+  });
+  await page.screenshot({ path: root + "previews/nature.jpg", type: "jpeg", quality: 94 });
 });

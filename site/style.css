@@ -891,7 +891,7 @@ details div {
   }
 }
 @media (max-width: 365px) {
-  nav a:nth-child(2) {
+  nav a[href="#downloads"] {
     display: none;
   }
   .actions {
@@ -1093,5 +1093,330 @@ details div {
   }
   .others strong {
     font-size: 15px;
+  }
+}
+
+/* Individual models */
+.nature-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(108deg, #0d212b 32%, #17403f);
+  border: 1px solid #295149;
+  padding: 12px clamp(22px, 2.4vw, 34px);
+  margin: 0 0 25px;
+  border-radius: 18px;
+  gap: 12px;
+}
+.nature-link:hover {
+  text-decoration: none;
+  border-color: var(--mint);
+}
+.nature-link h3 {
+  font-size: clamp(25px, 2.1vw, 31px);
+  margin-bottom: 12px;
+}
+.nature-link span {
+  color: var(--mint);
+  font-weight: 650;
+  font-size: 16px;
+}
+.nature-link svg {
+  margin-left: 4px;
+}
+.lineup {
+  display: flex;
+  align-items: end;
+  width: min(49%, 480px);
+  isolation: isolate;
+}
+.lineup img {
+  height: auto;
+  width: 32%;
+  margin-left: -8%;
+  filter: drop-shadow(0 9px 7px #02161db0);
+}
+.lineup img:first-child {
+  width: 19%;
+  margin: 0 -1% 0 0;
+  z-index: 1;
+}
+.lineup img:nth-child(2) {
+  width: 35%;
+}
+.lineup img:nth-child(3) {
+  width: 30%;
+}
+.lineup img:nth-child(4) {
+  width: 19%;
+  z-index: 1;
+}
+.library main {
+  padding-top: clamp(36px, 4.8vw, 72px);
+}
+.collection {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 32px;
+}
+.collection h1 {
+  font-size: clamp(40px, 5.6vw, 74px);
+  margin: 14px 0 19px;
+}
+.collection p {
+  font-size: 18px;
+  max-width: 54ch;
+  color: var(--muted);
+}
+.bundle {
+  flex: none;
+}
+.bundle small {
+  margin-top: 12px;
+}
+.bundle .button {
+  width: 100%;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(18px, 3.2vw, 42px);
+  margin-top: 34px;
+  border-bottom: 1px solid #c6d2c9;
+}
+.filters button {
+  font-weight: 650;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+  padding: 12px 0;
+}
+.filters [aria-pressed="true"] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.filters button:hover {
+  color: var(--ink);
+}
+.specimens {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 25px 20px;
+  list-style: none;
+  padding: 0;
+  margin: 32px 0 0;
+}
+.specimens li {
+  scroll-margin-top: 25px;
+}
+.portrait {
+  background: radial-gradient(ellipse at 50% 72%, #f2f5e7 10%, #e1ebdf 91%);
+  border-radius: 14px;
+  position: relative;
+  padding: 5% 9% 3%;
+}
+[data-group="plants"] .portrait {
+  background: radial-gradient(ellipse at 50% 72%, #f9f5e3 8%, #efe7cc 92%);
+}
+[data-group="rocks"] .portrait {
+  background: radial-gradient(ellipse at 50% 72%, #f0f4ed 5%, #dce8ec 94%);
+}
+.portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 8px 7px #233c2b21);
+  transition: transform 0.22s;
+}
+.portrait:has(button:hover) img {
+  transform: translateY(-3px) scale(1.04);
+}
+.portrait button {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  position: absolute;
+  inset: 0;
+  padding: 10px;
+  border-radius: inherit;
+  width: 100%;
+}
+.portrait span {
+  background: #fcfff7db;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 24px;
+}
+.portrait svg {
+  width: 20px;
+  height: 20px;
+}
+.portrait button:hover span {
+  background: var(--ink);
+  color: white;
+}
+.specimens h2 {
+  margin: 16px 0 4px;
+  font-size: clamp(18px, 1.6vw, 24px);
+}
+.specimens p {
+  font-size: 15px;
+  color: var(--muted);
+}
+.specimens a {
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.library .opening {
+  margin-top: 28px;
+  max-width: none;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+#specimen {
+  width: min(92%, 540px);
+  text-align: center;
+  padding: 28px;
+  border: none;
+  border-radius: 20px;
+  overscroll-behavior: contain;
+  max-height: 92dvh;
+}
+#specimen::backdrop {
+  background: rgba(3, 17, 24, 0.78);
+}
+.dismiss {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  background: #e3ebe3;
+}
+.dismiss:hover {
+  background: #c7e3d2;
+}
+#specimen h2 {
+  margin: 9px 0;
+  font-size: clamp(26px, 3vw, 37px);
+}
+#specimen .model {
+  width: min(87%, 44vh);
+  aspect-ratio: 1;
+}
+#specimen .model::before {
+  transform: none;
+}
+#specimen .hint {
+  width: auto;
+}
+#measure {
+  text-wrap: balance;
+  font-size: 15px;
+  color: var(--muted);
+  margin: 12px 0 19px;
+}
+#specimen .get {
+  justify-content: center;
+}
+#specimen small {
+  margin-top: 11px;
+}
+@media (max-width: 920px) {
+  .specimens {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 740px) {
+  .model-nav {
+    display: none;
+  }
+  .nature-link {
+    flex-direction: column-reverse;
+    text-align: center;
+    padding: 14px 8px 24px;
+  }
+  .lineup {
+    width: min(92%, 380px);
+  }
+  .collection {
+    display: block;
+  }
+  .collection p {
+    font-size: 16px;
+  }
+  .bundle {
+    margin-top: 22px;
+    width: fit-content;
+  }
+  .bundle small {
+    text-align: center;
+    margin-top: 9px;
+  }
+  .filters {
+    margin-top: 25px;
+    gap: 0;
+    justify-content: space-between;
+    font-size: 15px;
+  }
+  .specimens {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 14px;
+    margin-top: 20px;
+  }
+  .specimens h2 {
+    font-size: clamp(15px, 4.2vw, 19px);
+    margin-top: 11px;
+  }
+  .specimens p,
+  .specimens a {
+    font-size: 14px;
+  }
+  .portrait button {
+    padding: 6px;
+  }
+  .portrait span {
+    font-size: 11px;
+    padding: 2px 6px;
+  }
+  .portrait svg {
+    width: 16px;
+    height: 16px;
+  }
+  #specimen {
+    padding: 23px 14px;
+  }
+  #specimen h2 {
+    font-size: 25px;
+  }
+  .dismiss {
+    top: 5px;
+    right: 5px;
+  }
+  #specimen .model {
+    width: min(100%, 40vh);
+  }
+  #measure {
+    font-size: 14px;
+  }
+}
+@media (max-width: 365px) {
+  .filters {
+    font-size: 14px;
+  }
+  #specimen small {
+    font-size: 13px;
+  }
+  #specimen .get .button {
+    padding: 14px 11px;
+    font-size: 14px;
   }
 }

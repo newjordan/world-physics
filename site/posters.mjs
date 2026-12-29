@@ -17,7 +17,8 @@ await withBrowser(async (browser, base) => {
       const globe = ["planet", "cutaway"].includes(key);
       const canvas = document.createElement("canvas");
       const studio = viewer(canvas, globe);
-      studio.resize(1180, globe ? 1180 : 926);
+      if (key.startsWith("prop-")) studio.resize(768, 768);
+      else studio.resize(1180, globe ? 1180 : 926);
       await studio.show(key);
       const data = canvas.toDataURL("image/webp", 0.91);
       canvas.getContext("webgl2").getExtension("WEBGL_lose_context")?.loseContext();
@@ -25,7 +26,7 @@ await withBrowser(async (browser, base) => {
     }, key);
     if (!url.startsWith("data:image/webp;base64,")) throw Error("Missing WebP encoder");
     const bytes = Buffer.from(url.split(",")[1], "base64");
-    if (bytes.length < 6000) throw Error("Empty preview for " + key);
+    if (bytes.length < (key.startsWith("prop-") ? 1800 : 6000)) throw Error("Empty preview for " + key);
     await writeFile(root + "previews/" + key + ".webp", bytes);
     console.log(key, bytes.length);
   }

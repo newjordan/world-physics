@@ -31,13 +31,13 @@ function interactive(section, globe) {
     view?.resize(model.clientWidth * dpr, model.clientHeight * dpr);
   }
   async function update() {
-    const mode = enabled(toggle).dataset.mode;
-    const key = globe ? mode : section.dataset.scene + "-" + mode;
+    const mode = toggle && enabled(toggle).dataset.mode;
+    const key = globe ? mode : toggle ? section.dataset.scene + "-" + mode : "prop-" + section.dataset.item;
     if (globe) {
       image.alt =
         mode === "planet" ? "World 22 seen from orbit" : "A cutaway of World 22 with its glowing core";
     } else {
-      image.alt = byId("name").textContent + " with " + mode + " terrain";
+      image.alt = byId("name").textContent + (mode ? " with " + mode + " terrain" : " in 3D");
     }
     if (key !== latest) image.src = "previews/" + key + ".webp";
     latest = key;
@@ -83,7 +83,7 @@ function interactive(section, globe) {
   observer.observe(section);
   new ResizeObserver(size).observe(model);
   canvas.addEventListener("webglcontextlost", fallback);
-  for (const button of toggle.children)
+  for (const button of toggle?.children ?? [])
     button.onclick = () => {
       if (button === enabled(toggle)) return;
       choose(button);
@@ -119,12 +119,14 @@ function interactive(section, globe) {
 
 const tile = byId("tile");
 const choices = document.querySelector(".places");
-const toggle = tile.querySelector(".toggle");
+const toggle = tile?.querySelector(".toggle");
+const dialog = byId("specimen");
 const copy = byId("copy");
 const address = byId("address");
 let confirmation;
 
-function linkForScene() {
+function shareLink() {
+  if (dialog) return new URL("nature.html#" + byId("object").dataset.item, location.href).href;
   const path = tile.dataset.scene.replaceAll("_", "-") + ".html";
   const url = new URL(path, location.href);
   if (enabled(toggle).dataset.mode === "stepped") url.hash = "voxels";
@@ -139,14 +141,14 @@ function clearCopy() {
 copy.hidden = false;
 copy.onclick = async () => {
   clearCopy();
-  const link = linkForScene();
+  const link = shareLink();
   try {
     await navigator.clipboard.writeText(link);
-    if (link !== linkForScene()) return;
+    if (link !== shareLink()) return;
     copy.querySelector("span").textContent = "Copied!";
     confirmation = setTimeout(clearCopy, 2600);
   } catch {
-    if (link !== linkForScene()) return;
+    if (link !== shareLink()) return;
     address.hidden = false;
     address.value = link;
     address.focus();
@@ -160,14 +162,84 @@ function remember() {
   clearCopy();
   const voxels = enabled(toggle).dataset.mode === "stepped";
   const hash = choices ? tile.dataset.scene + (voxels ? "-voxels" : "") : voxels ? "voxels" : "";
-  if (choices) byId("scene-link").href = linkForScene();
+  if (choices) byId("scene-link").href = shareLink();
   history.replaceState(null, "", location.pathname + location.search + (hash ? "#" + hash : ""));
 }
 function setMode(stepped) {
   choose(toggle.querySelector(stepped ? "[data-mode=stepped]" : "[data-mode=smooth]"));
 }
 
-if (choices) {
+// Reuse one canvas for the whole collection. No 3D downloads until a
+// visitor opens a model. A shared fragment points to the static card too.
+function collection() {
+  const cards = Array.from(document.querySelectorAll(".specimens li"));
+  const filters = document.querySelector(".filters");
+  function filter(button) {
+    choose(button);
+    const group = button.dataset.group;
+    for (const card of cards) card.hidden = group !== "all" && card.dataset.group !== group;
+  }
+  filters.hidden = false;
+  for (const button of filters.children) button.onclick = () => filter(button);
+  if (!dialog.showModal) return;
+
+  const object = byId("object");
+  const show = interactive(object, false);
+  function preview(card) {
+    clearCopy();
+    if (card.hidden) filter(filters.firstElementChild);
+    const name = card.querySelector("h2").textContent;
+    byId("name").textContent = name;
+    byId("measure").textContent =
+      card.querySelector("p").textContent +
+      " · " +
+      card.dataset.blocks +
+      " voxels · " +
+      card.dataset.step +
+      " m per block";
+    byId("bytes").textContent = card.dataset.size;
+    byId("sample").href = card.querySelector("a").href;
+    byId("sample").setAttribute("aria-label", "Download ZIP for " + name);
+    object.dataset.item = card.id;
+    if (!dialog.open) dialog.showModal();
+    show();
+  }
+  for (const card of cards) {
+    const button = card.querySelector("button");
+    button.hidden = false;
+    button.onclick = () => {
+      history.pushState({ preview: card.id }, "", "#" + card.id);
+      preview(card);
+    };
+  }
+  function followLink() {
+    const card = cards.find((c) => "#" + c.id === location.hash);
+    if (card) preview(card);
+    else dialog.close();
+  }
+  dialog.querySelector(".dismiss").onclick = () => dialog.close();
+  dialog.addEventListener("close", () => {
+    if (dialog.open || location.hash !== "#" + object.dataset.item) return;
+    if (history.state?.preview === object.dataset.item) history.back();
+    else history.replaceState(null, "", location.pathname + location.search);
+  });
+  dialog.addEventListener("click", (event) => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (
+      event.clientX < rect.left ||
+      event.clientX > rect.right ||
+      event.clientY < rect.top ||
+      event.clientY > rect.bottom
+    )
+      dialog.close();
+  });
+  addEventListener("hashchange", followLink);
+  followLink();
+}
+
+if (dialog) collection();
+else if (choices) {
   const catalog = JSON.parse(byId("catalog").textContent);
   function select(button) {
     const place = catalog.find((p) => p.id === button.dataset.place);
@@ -175,7 +247,7 @@ if (choices) {
     tile.dataset.scene = place.id;
     byId("number").textContent = "World 22   /   " + place.number;
     byId("name").textContent = place.title;
-    byId("scene-link").href = linkForScene();
+    byId("scene-link").href = shareLink();
     byId("story").textContent = place.story;
     byId("span").textContent = place.width;
     byId("block").textContent = place.block;

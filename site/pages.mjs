@@ -13,8 +13,7 @@ const stories = {
     "A sandy beach curves along the edge of open woodland. Turn the scene to see the layers beneath the shore.",
 };
 
-// All markup and copy come from this folder. Only measurements and the five
-// allowlisted scene IDs come from the pinned World 22 kit.
+// Model names, measurements and file names come from the checksum-pinned kit.
 function render(file, fields) {
   return readFileSync(file, "utf8").replace(/{{(\w+)}}/g, (_, key) => {
     if (!Object.hasOwn(fields, key)) throw Error("Missing " + key + " in " + file);
@@ -22,7 +21,7 @@ function render(file, fields) {
   });
 }
 
-export function pages(out, kit, version) {
+export function pages(out, kit, version, models) {
   const places = kit.sites.map(({ id, width_m, step_m, instance_count }, i) => {
     if (!Object.hasOwn(stories, id)) throw Error("Unknown landscape " + id);
     const bytes = statSync(out + "/" + id + ".zip").size;
@@ -41,8 +40,39 @@ export function pages(out, kit, version) {
   const common = {
     version,
     icons: readFileSync("icons.svg", "utf8"),
+    header: readFileSync("header.html", "utf8"),
     footer: readFileSync("footer.html", "utf8"),
   };
+  const groups = {
+    trees: ["maple", "fir", "palm", "oak", "frost", "acacia"],
+    plants: ["cactus", "shrub", "reed"],
+    rocks: ["granite", "basalt", "hoodoo"],
+  };
+  const kib = (id) => Math.ceil(statSync(out + "/" + id + ".zip").size / 1024);
+  const items = Object.entries(groups).flatMap(([group, ids]) =>
+    ids.map((id) => {
+      const { name, blocks, step_m, height_blocks } = models.find((m) => m.id === id);
+      return render("specimen.html", {
+        id,
+        name,
+        group,
+        size: kib(id),
+        blocks: blocks.toLocaleString("en-US"),
+        step: step_m,
+        height: Number((height_blocks * step_m).toFixed(2)),
+      });
+    }),
+  );
+  writeFileSync(
+    out + "/nature.html",
+    render("nature.html", {
+      ...common,
+      items: items.join(""),
+      size: kib("nature"),
+      url: base + "nature.html",
+      image: base + "previews/nature.jpg",
+    }),
+  );
   const landscape = (place, tag) =>
     render("landscape.html", {
       ...place,

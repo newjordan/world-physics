@@ -4,7 +4,7 @@
   <strong><a href="https://newjordan.github.io/world-physics/">Explore in 3D</a> &nbsp; · &nbsp; <a href="#download-world-22">Download World 22</a> &nbsp; · &nbsp; <a href="#make-your-own-world">Make your own world</a></strong>
 </p>
 
-**World Physics is a free, open-source planet generator and 3D asset library.** Take a single maple, a whole forest or the planet beneath it into your game, animation or illustration.
+**World Physics is a free, open-source planet generator and 3D asset library.** Take [a single maple](https://newjordan.github.io/world-physics/nature.html#maple), a whole forest or the planet beneath it into your game, animation or illustration.
 
 [Spin World 22 in your browser](https://newjordan.github.io/world-physics/), switch to **Cutaway** to see its core, then pick a landscape and compare smooth ground with voxel blocks. No account or installation needed.
 
@@ -24,7 +24,9 @@ Free for personal and commercial projects under the [MIT license](LICENSE). Keep
 
 [![The Blender collection showing all five landscapes side by side in smooth and stepped forms, the planet, its cutaway and twelve individual models.](docs/world-library.png)](https://newjordan.github.io/world-physics/#landscapes)
 
-Prefer a smaller download? Pick a landscape for a 3D preview, a ZIP and tips for opening the scene. Use **Copy link** to share the smooth or voxel view.
+**Plants and rocks.** [Browse the 12 models in 3D](https://newjordan.github.io/world-physics/nature.html) and take just the ones you need, or [download the set (584 KiB)](https://newjordan.github.io/world-physics/nature.zip). Each comes with a GLB, editable voxels and a transparent PNG.
+
+**Landscapes.** Pick a place for a 3D preview, a ZIP and tips for opening the scene. Use **Copy link** to share the smooth or voxel view.
 
 [Amber Wood](https://newjordan.github.io/world-physics/amber-wood.html) · [Bluewater Cove](https://newjordan.github.io/world-physics/bluewater-cove.html) · [High Divide](https://newjordan.github.io/world-physics/high-divide.html) · [Snowline](https://newjordan.github.io/world-physics/snowline.html) · [Sunlit Bay](https://newjordan.github.io/world-physics/sunlit-bay.html)
 

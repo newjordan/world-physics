@@ -61,6 +61,22 @@ async function getModel(key, signal) {
   return (await new GLTFLoader().parseAsync(bytes, "")).scene;
 }
 
+// The empty corners of a tree's bounding box can make it look tiny. Fit
+// the actual vertices in a sphere so turning the model never crops it.
+function propRadius(root, center) {
+  let squared = 0;
+  const point = new Vector3();
+  root.traverse((mesh) => {
+    if (!mesh.isMesh) return;
+    const positions = mesh.geometry.attributes.position;
+    for (let i = 0; i < positions.count; i++) {
+      point.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld);
+      squared = Math.max(squared, point.distanceToSquared(center));
+    }
+  });
+  return Math.sqrt(squared);
+}
+
 export function viewer(canvas, planet) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   const scene = new Scene();
@@ -84,7 +100,7 @@ export function viewer(canvas, planet) {
   const fill = new AmbientLight(new Color(0xcee5ff), 0.21);
   scene.add(fill);
   let model, yaw, pitch, initial, controller, locationId;
-  let halfHeight, halfDiagonal;
+  let halfHeight, halfDiagonal, prop;
   function render() {
     if (!model) return;
     camera.position.setFromSphericalCoords(5, Math.PI / 2 - pitch, yaw);
@@ -93,6 +109,8 @@ export function viewer(canvas, planet) {
       const surface = fill.intensity < 1;
       sun.position.set(-3.8, 3.4, surface ? 3.6 : 6).applyQuaternion(camera.quaternion);
       rim.position.set(1.1, 1.5, -4.5).applyQuaternion(camera.quaternion);
+    } else if (prop) {
+      camera.zoom = Math.min(camera.top, camera.right) / 1.07;
     } else {
       // Fit the full block, even when looking straight down its diagonal.
       const extent = halfHeight * Math.cos(pitch) + halfDiagonal * Math.sin(pitch);
@@ -121,7 +139,7 @@ export function viewer(canvas, planet) {
   function rotate(x, y) {
     if (!model) return;
     yaw -= x;
-    pitch = Math.min(1.48, Math.max(planet ? -1.48 : 0.05, pitch + y));
+    pitch = Math.min(1.48, Math.max(planet || prop ? -1.48 : 0.05, pitch + y));
     render();
   }
   async function show(key) {
@@ -161,20 +179,22 @@ export function viewer(canvas, planet) {
       batch(model);
       const bounds = new Box3().setFromObject(model);
       const size = bounds.getSize(new Vector3());
-      const scale = 2 / Math.max(size.x, size.z, size.y * 1.25);
+      const center = bounds.getCenter(new Vector3());
+      prop = key.startsWith("prop-");
+      const scale = prop ? 1 / propRadius(model, center) : 2 / Math.max(size.x, size.z, size.y * 1.25);
       halfHeight = size.y * scale * 0.5;
       halfDiagonal = Math.hypot(size.x, size.z) * scale * 0.5;
-      model.position.copy(bounds.getCenter(new Vector3())).multiplyScalar(-scale);
+      model.position.copy(center).multiplyScalar(-scale);
       model.scale.setScalar(scale);
       model.traverse((o) => {
         if (o.isMesh) o.castShadow = o.receiveShadow = true;
       });
       renderer.shadowMap.needsUpdate = true;
-      initial = [0.72, 0.52];
+      initial = prop ? [0.66, 0.28] : [0.72, 0.52];
     }
     scene.add(model);
     // Keep the same angle when comparing both views of a landscape.
-    const nextId = key.split("-")[0];
+    const nextId = prop ? key : key.split("-")[0];
     if (locationId === nextId) render();
     else reset();
     locationId = nextId;

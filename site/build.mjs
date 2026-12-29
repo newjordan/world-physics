@@ -38,9 +38,11 @@ const zip = release(
 );
 const read = (name) => execFileSync("unzip", ["-p", zip, name], { maxBuffer: 16 * 1024 * 1024 });
 const kit = JSON.parse(read("catalog.json"));
+const { models } = JSON.parse(read(kit.props));
 if (!process.argv.includes("--code-only")) {
   const model = (key, file) =>
     writeFileSync(out + "/models/" + key + ".bin", gzipSync(read(file), { level: 9 }));
+  for (const { id } of models) model("prop-" + id, "props/models/" + id + ".glb");
   model("planet", kit.planet);
   model("cutaway", kit.cutaway);
   for (const site of kit.sites) {
@@ -74,5 +76,5 @@ await build({
 // Avoid pairing a new page with cached gallery code from the previous deployment.
 const version = createHash("sha256");
 for (const name of ["app.js", "renderer.js", "style.css"]) version.update(readFileSync(out + "/" + name));
-pages(out, kit, version.digest("hex").slice(0, 12));
+pages(out, kit, version.digest("hex").slice(0, 12), models);
 console.log("Built " + out);

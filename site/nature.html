@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>12 free voxel plants and rocks · World Physics</title>
+    <meta
+      name="description"
+      content="Browse 12 free 3D models from World 22. Download trees, flowering cacti and rock formations as GLB, editable VOX and transparent PNG files."
+    />
+    <meta name="theme-color" content="#07141d" />
+    <link rel="canonical" href="{{url}}" />
+    <meta property="og:title" content="12 free voxel plants and rocks · World Physics" />
+    <meta
+      property="og:description"
+      content="Turn a maple in 3D or take home the whole set. Includes GLB, VOX and transparent PNG files."
+    />
+    <meta property="og:url" content="{{url}}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="{{image}}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Voxel trees, rocks and smaller plants from World 22." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="style.css?v={{version}}" />
+    <script type="module" src="app.js?v={{version}}"></script>
+  </head>
+  <body class="scene library">
+    <a href="#main" class="skip">Skip to the models</a>
+    {{icons}} {{header}}
+    <main id="main" class="paper">
+      <div class="wrap">
+        <div class="collection">
+          <div>
+            <div class="eyebrow"><i></i> World 22 &nbsp; / &nbsp; Free 3D models</div>
+            <h1>Plants and rocks</h1>
+            <p>
+              Pick a single tree or take the whole set. Each ZIP includes a 3D model (GLB), editable voxels
+              (VOX) and a transparent PNG.
+            </p>
+          </div>
+          <div class="bundle">
+            <a class="button" href="nature.zip" download
+              >Get all 12 · {{size}} KiB <svg aria-hidden="true"><use href="#download" /></svg
+            ></a>
+            <small>Free for commercial use · <a href="LICENSE.txt">MIT license</a></small>
+          </div>
+        </div>
+        <div class="filters" hidden role="group" aria-label="Filter models">
+          <button data-group="all" aria-pressed="true">All 12</button>
+          <button data-group="trees" aria-pressed="false">Trees</button>
+          <button data-group="plants" aria-pressed="false">Other plants</button>
+          <button data-group="rocks" aria-pressed="false">Rocks</button>
+        </div>
+        <ul class="specimens">
+          {{items}}
+        </ul>
+        <details class="opening">
+          <summary>How do I use these models?</summary>
+          <p>
+            Unzip the download. Import the <code>.glb</code> into a game engine or choose
+            <strong>File → Import → glTF 2.0</strong> in Blender. Switch to Material Preview to see the
+            colours. The origin sits at the base, so you can place the model on the ground.
+          </p>
+          <p>
+            Open the <code>.vox</code> in a voxel editor to change the shape or colours. The
+            <code>.png</code> has a transparent background for illustrations and mockups. Keep the included
+            MIT license and both copyright notices when sharing copies.
+          </p>
+          <p>
+            Each preview fits its frame. The heights shown are for the original models, before any scaling
+            in the landscapes.
+          </p>
+        </details>
+        <a class="sub" href="./#landscapes"
+          >Explore the landscapes <svg><use href="#arrow" /></svg
+        ></a>
+      </div>
+    </main>
+    <dialog class="paper" id="specimen" aria-labelledby="name">
+      <button class="dismiss" autofocus aria-label="Close preview">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5" /></svg>
+      </button>
+      <div class="label">World 22</div>
+      <h2 id="name"></h2>
+      <div class="interactive terrain" id="object">
+        <div class="model">
+          <img src="previews/prop-maple.webp" alt="" width="768" height="768" />
+          <canvas role="img" aria-label="Model preview"></canvas>
+        </div>
+        <div class="tools">
+          <button class="reset" title="Reset view" aria-label="Reset view" hidden>
+            <svg><use href="#reset" /></svg>
+          </button>
+          <span class="hint" role="status"></span>
+        </div>
+      </div>
+      <p id="measure"></p>
+      <div class="get">
+        <a class="button" id="sample" download
+          >Download ZIP <svg><use href="#download" /></svg
+        ></a>
+        <button id="copy" hidden>
+          <svg aria-hidden="true"><use href="#link" /></svg><span role="status">Copy link</span>
+        </button>
+      </div>
+      <input type="url" id="address" aria-label="Model link to copy" readonly hidden />
+      <small><span id="bytes"></span> KiB · GLB + VOX + PNG · <a href="LICENSE.txt">MIT license</a></small>
+    </dialog>
+    {{footer}}
+  </body>
+</html>
