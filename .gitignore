@@ -17,3 +17,5 @@ __pycache__/
 /tile-*/
 /my-inlet/
 /deep-rock/
+
+/site/node_modules/

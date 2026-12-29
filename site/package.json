@@ -1,0 +1,17 @@
+{
+  "name": "world-physics-showcase",
+  "version": "0.11.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs && node posters.mjs && node cover.mjs",
+    "test": "node test.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "6.0.1",
+    "@fontsource-variable/manrope": "6.0.0",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1",
+    "three": "0.188.0"
+  }
+}
