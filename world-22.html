@@ -108,6 +108,12 @@ button:disabled{cursor:default;opacity:.48}
 <div class="row"><small id="notesLabel">Field notes</small><span id="coordinates"></span></div>
 <h2 id="name"></h2><div id="detail"></div><dl id="facts"></dl>
 </section>
+<details id="requests">
+<summary>Query this cell with an agent</summary>
+<p>Run <code id="agentCmd"></code> in a shell, then paste these two JSON lines. The slice is centred on your selection, shifted inward at the map edge.</p>
+<textarea id="agentLines" rows="5" readonly aria-label="Agent requests for this cell" style="width:100%;box-sizing:border-box;padding:10px;font:13px/1.45 monospace"></textarea>
+<button id="saveRequests">Save requests</button>
+</details>
 <section id="riverFacts" hidden>
 <small>Annual water balance</small>
 <div id="balance" aria-hidden="true"><div id="share"></div></div>
@@ -445,6 +451,9 @@ $("mouth").onclick=()=>select(basin.outlet);
 $("saveBasin").onclick=()=>downloadJSON("catchment-"+world.seed+"-"+selected+".json",basin);
 function select(i,keepDraft=false){
  selected=i;
+ const cell=[i%W,Math.floor(i/W)];
+ $("agentCmd").textContent="world-physics agent world-"+world.seed;
+ $("agentLines").value=[{op:"inspect",cell},{op:"slice",cell,out:"cell-"+cell.join("-")}].map(r=>JSON.stringify(r)).join("\n");
  basin=layer===RIVERS?rivers.catchment(i):null;
  $("riverFacts").hidden=!basin;
  const [z,t,rain,soilDepth,growth,flow,,cover,soil,province,rock]=cells[i];
@@ -530,6 +539,17 @@ function downloadJSON(filename,data){
  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
  a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
+$("saveRequests").onclick=()=>{
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([$("agentLines").value+"\n"],{type:"application/x-ndjson"}));
+ a.download="requests-"+world.seed+"-"+selected+".jsonl"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+function linkedCell(){
+ const match=/^#cell=(\d+),(\d+)$/.exec(location.hash);
+ if(match&&+match[1]<W&&+match[2]<H)select(idx(+match[1],+match[2]),true);
+}
 drawTerrain();select(selected,true);
+linkedCell();
+addEventListener("hashchange",linkedCell);
 </script>
 </html>

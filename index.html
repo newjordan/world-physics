@@ -3,35 +3,38 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>World Physics · Free 3D planets and voxel landscapes</title>
+    <title>World Physics · Open-source voxel planet simulator</title>
     <meta
       name="description"
-      content="Spin a planet, reveal its core and take home five landscapes. Free 3D scenes and editable voxels for Blender, Godot and your own games, with an open-source generator."
+      content="Generate a voxel planet from a seed. Trace water, explore caves and inspect rock chemistry. Control the simulator from Rust or a local JSON agent."
     />
     <meta name="theme-color" content="#07141d" />
     <link rel="canonical" href="https://newjordan.github.io/world-physics/" />
-    <meta property="og:title" content="World Physics · A planet you can take apart" />
+    <meta property="og:title" content="World Physics · Generate a voxel planet" />
     <meta
       property="og:description"
-      content="Explore World 22 and download its landscapes, trees, rocks and planetary interior. Free to use and remix under the MIT license."
+      content="One seed, a planetary interior and a detailed region. Inspect the simulated world and sample any biome through a local agent interface."
     />
     <meta property="og:image" content="https://newjordan.github.io/world-physics/world-22.jpg" />
-    <meta property="og:image:alt" content="The generated planet World 22 and a forest of voxel trees" />
+    <meta
+      property="og:image:alt"
+      content="A cutaway of the simulated planet World 22 above its molten core"
+    />
     <meta property="og:url" content="https://newjordan.github.io/world-physics/" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="mark.svg" />
     <link rel="preload" as="font" href="manrope.woff2" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="style.css?v=bf30a00942f9" />
+    <link rel="stylesheet" href="style.css?v=0a83dd0309ac" />
     <noscript
       ><style>
         .tools,
-        .places {
+        .requires-js {
           display: none;
         }
       </style></noscript
     >
-    <script type="module" src="app.js?v=bf30a00942f9"></script>
+    <script type="module" src="app.js?v=0a83dd0309ac"></script>
   </head>
   <body>
     <a href="#main" class="skip">Skip to the planet</a>
@@ -51,9 +54,8 @@
     <header class="wrap">
       <a class="brand" href="./"><img src="mark.svg" alt="" width="40" height="40" /> World Physics</a>
       <nav aria-label="Main">
-        <a href="#landscapes">Landscapes</a>
-        <a class="model-nav" href="nature.html">Plants and rocks</a>
-        <a href="#downloads">Downloads</a>
+        <a href="#region">Region</a>
+        <a href="#build">Build</a>
         <a class="repo" href="https://github.com/newjordan/world-physics"
           >GitHub <svg><use href="#external" /></svg
         ></a>
@@ -64,21 +66,22 @@
         <canvas class="stars" aria-hidden="true"></canvas>
         <div class="wrap hero">
           <div class="intro">
-            <div class="eyebrow"><i></i> Open-source worldbuilding</div>
-            <h1>A planet you<br />can <em>take apart.</em></h1>
+            <div class="eyebrow"><i></i> Open-source world simulator</div>
+            <h1>Build a<br /><em>voxel planet.</em></h1>
             <p>
-              Spin World 22, look inside its core and take home a 3D forest, a mountain or the whole planet.
+              Start with a seed. Follow water through a changing landscape, explore caves and read the
+              chemistry of the rock beneath your feet.
             </p>
             <div class="actions">
-              <a href="#downloads" class="button"
-                >Get the free kit <svg><use href="#download" /></svg
+              <a href="#build" class="button"
+                >Create a world <svg><use href="#arrow" /></svg
               ></a>
-              <a class="sub" href="#landscapes"
-                >See the landscapes <svg><use href="#arrow" /></svg
+              <a class="sub" href="#region"
+                >Inspect a biome <svg><use href="#arrow" /></svg
               ></a>
             </div>
           </div>
-          <div class="orbit interactive" id="globe">
+          <div class="orbit interactive" id="globe" data-centre="-0.6503427856051929,-0.09298815259819465,0.7539280235457846">
             <div class="model">
               <img
                 fetchpriority="high"
@@ -97,6 +100,7 @@
                 <button aria-pressed="true" data-mode="planet">Surface</button>
                 <button aria-pressed="false" data-mode="cutaway">Cutaway</button>
               </div>
+              <button class="pin" hidden title="Point the globe at the simulated region">Region</button>
               <button class="reset" aria-label="Reset planet view" title="Reset planet view" hidden>
                 <svg><use href="#reset" /></svg>
               </button>
@@ -114,7 +118,7 @@
             </div>
             <div>
               <dt>Water cover</dt>
-              <dd>63.5%</dd>
+              <dd>75.6%</dd>
             </div>
             <div>
               <dt>Day length</dt>
@@ -127,220 +131,166 @@
           </dl>
         </div>
       </div>
-      <section id="landscapes" class="paper">
+      <section id="region" class="paper">
         <div class="wrap">
-          <div class="eyebrow"><i></i> Field guide</div>
-          <h2>Five places on one planet.</h2>
+          <div class="eyebrow"><i></i><span id="map-title">World 22</span> / 240 × 176 km</div>
+          <h2>Where would you start?</h2>
           <p class="lead">
-            Choose a place. Switch between smooth ground and chunky voxels, then take both versions home.
+            Choose a biome or point to a cell on the map. The simulator can cut a voxel volume there and
+            keep its address, neighbours and rock layers.
           </p>
-          <div class="places" role="group" aria-label="Select a landscape">
-            <button data-place="amber_wood" aria-pressed="true">Amber Wood</button>
-<button data-place="bluewater_cove" aria-pressed="false">Bluewater Cove</button>
-<button data-place="high_divide" aria-pressed="false">High Divide</button>
-<button data-place="snowline" aria-pressed="false">Snowline</button>
-<button data-place="sunlit_bay" aria-pressed="false">Sunlit Bay</button>
+          <div class="workspace requires-js">
+            <div>
+              <div id="map-box">
+                <canvas
+                  id="region-map"
+                  width="240"
+                  height="176"
+                  role="application"
+                  aria-label="Choose a cell. Arrow keys move one kilometre, Shift moves ten."
+                  tabindex="0"
+                ></canvas>
+                <span id="cursor" hidden></span>
+              </div>
+              <div class="map-foot">
+                <span>North ↑ &nbsp; · &nbsp; 1 km per cell</span>
+                <a id="atlas" href="world-22.html"
+                  >Open in atlas <svg><use href="#arrow" /></svg
+                ></a>
+              </div>
+            </div>
+            <div class="inspector">
+              <label for="biome">Biome</label>
+              <select id="biome" disabled>
+                <option>Loading map…</option>
+              </select>
+              <dl id="readings" aria-live="polite"></dl>
+              <div class="command">
+                <div><span>Agent request</span><button data-copy="request">Copy JSON</button></div>
+                <pre id="request"></pre>
+              </div>
+              <small
+                >Send this to <code id="session">target/release/world-physics agent world-22</code>. The slice contains
+                terrain and material data. Add your own objects in your engine.</small
+              >
+            </div>
           </div>
-          <div class="spread">
-  <div class="interactive terrain" id="tile" data-scene="amber_wood">
-    <div class="model">
-      <img
-        loading="lazy"
-        width="1180"
-        height="926"
-        alt="Amber Wood with smooth terrain"
-        src="previews/amber_wood-smooth.webp"
-      />
-      <canvas
-        role="img"
-        aria-label="3D landscape. Drag or use arrow keys to turn. Home resets the view."
-      ></canvas>
-    </div>
-    <div class="tools">
-      <div class="toggle" role="group" aria-label="Terrain style">
-        <button aria-pressed="true" data-mode="smooth">Smooth</button>
-        <button aria-pressed="false" data-mode="stepped">Voxels</button>
-      </div>
-      <button class="reset" aria-label="Reset landscape view" title="Reset landscape view" hidden>
-        <svg><use href="#reset" /></svg>
-      </button>
-      <span class="hint" role="status"></span>
-    </div>
-  </div>
-  <div class="place">
-    <div class="place-title" aria-live="polite">
-      <div class="label" id="number">World 22 &nbsp; / &nbsp; 01 / 05</div>
-      <h3><a id="scene-link" href="amber-wood.html"><span id="name">Amber Wood</span> <svg aria-hidden="true"><use href="#arrow"/></svg></a></h3>
-    </div>
-    <p id="story">Maples glow orange among the firs and oaks. Follow the edge of the forest to a narrow strip of sand.</p>
-    <dl class="details">
-      <div>
-        <dt>Width</dt>
-        <dd id="span">512 m</dd>
-      </div>
-      <div>
-        <dt>Block size</dt>
-        <dd id="block">8 m</dd>
-      </div>
-      <div>
-        <dt>Plants and rocks</dt>
-        <dd id="props">549</dd>
-      </div>
-    </dl>
-    <div class="get">
-      <a class="button" id="sample" href="amber_wood.zip" download aria-label="Download ZIP for Amber Wood"
-        >Download ZIP <svg><use href="#download" /></svg
-      ></a>
-      <button id="copy" hidden>
-        <svg aria-hidden="true"><use href="#link" /></svg> <span role="status">Copy link</span>
-      </button>
-    </div>
-    <input type="url" id="address" aria-label="Scene link to copy" readonly hidden />
-    <small id="size"
-      ><span id="bytes">1</span> MiB · 2 GLBs + 1 VOX · <a href="LICENSE.txt">MIT license</a></small
-    >
-  </div>
-</div>
-
-          <script id="catalog" type="application/json">[{"id":"amber_wood","title":"Amber Wood","file":"amber-wood.html","number":"01 / 05","story":"Maples glow orange among the firs and oaks. Follow the edge of the forest to a narrow strip of sand.","width":"512 m","block":"8 m","count":549,"size":1},{"id":"bluewater_cove","title":"Bluewater Cove","file":"bluewater-cove.html","number":"02 / 05","story":"A ridge of exposed rock splits the lake in two. Turn the scene to find the tiny stand of trees on the shore.","width":"1,152 m","block":"12 m","count":122,"size":2.3},{"id":"high_divide","title":"High Divide","file":"high-divide.html","number":"03 / 05","story":"Climb above the tree line. Switch to voxels to see how the high ridge breaks into a staircase of rock.","width":"2,304 m","block":"24 m","count":253,"size":1.9},{"id":"snowline","title":"Snowline","file":"snowline.html","number":"04 / 05","story":"Look for flecks of white on the firs as the forest gives way to a cold, open hillside.","width":"512 m","block":"8 m","count":229,"size":0.9},{"id":"sunlit_bay","title":"Sunlit Bay","file":"sunlit-bay.html","number":"05 / 05","story":"A sandy beach curves along the edge of open woodland. Turn the scene to see the layers beneath the shore.","width":"800 m","block":"10 m","count":309,"size":1.3}]</script>
+          <div class="local requires-js">
+            <label for="local">Explore your own <code>world.json</code></label>
+            <input id="local" type="file" accept=".json,application/json" />
+            <button id="restore" hidden>Return to World 22</button>
+            <small id="message" role="status">Your file stays in this browser.</small>
+          </div>
           <noscript
-            >Enable JavaScript to rotate the models, or open a scene directly. <a href="amber-wood.html">Amber Wood</a> · <a href="bluewater-cove.html">Bluewater Cove</a> · <a href="high-divide.html">High Divide</a> · <a href="snowline.html">Snowline</a> · <a href="sunlit-bay.html">Sunlit Bay</a></noscript
+            ><p>
+              <a href="world-22.html">Open the regional atlas</a> or follow the build instructions below.
+            </p></noscript
           >
         </div>
       </section>
-      <section id="downloads" class="night">
+      <section id="build" class="night">
         <div class="wrap">
-          <div class="eyebrow"><i></i> World 22 &nbsp; / &nbsp; v0.11.0</div>
-          <h2>Make it yours.</h2>
-          <p class="lead">
-            Pick the kit that fits your project. Each includes the planet, its cutaway, five landscapes and
-            twelve individual plants and rocks.
-          </p>
-          <div class="kits">
-            <article>
-              <div class="label">GLB + VOX</div>
-              <h3>3D models</h3>
-              <p>
-                Start with a single tree or open a whole forest. Includes 24 ready-made models and 19
-                editable voxel files.
-              </p>
-              <a
-                class="button"
-                href="https://github.com/newjordan/world-physics/releases/download/v0.11.0/world-22-models.zip"
-                >Models · 12 MiB <svg><use href="#download" /></svg
-              ></a>
-              <a
-                class="guide"
-                href="https://github.com/newjordan/world-physics/blob/main/integrations/godot/WORLD.md#take-a-single-asset"
-                >How to import a scene <svg><use href="#external" /></svg
-              ></a>
-            </article>
-            <article>
-              <div class="label">Blender 5.3.1</div>
-              <h3>Blender library</h3>
-              <p>
-                Drag a collection into your own scene or open the file and press F12. Cameras, lighting and
-                materials are ready.
-              </p>
-              <a
-                class="button"
-                href="https://github.com/newjordan/world-physics/releases/download/v0.11.0/world-22-blender.zip"
-                >Blender · 21 MiB <svg><use href="#download" /></svg
-              ></a>
-              <a class="guide" href="https://github.com/newjordan/world-physics/blob/main/docs/BLENDER.md"
-                >Asset Browser setup <svg><use href="#external" /></svg
-              ></a>
-            </article>
-            <article>
-              <div class="label">Godot 4.5.1</div>
-              <h3>Playable world</h3>
-              <p>
-                Pick a landing spot, walk the shore or fly above the trees. Includes the full project,
-                terrain grids and height maps.
-              </p>
-              <a
-                class="button"
-                href="https://github.com/newjordan/world-physics/releases/download/v0.11.0/world-22.zip"
-                >Godot · 22 MiB <svg><use href="#download" /></svg
-              ></a>
-              <a
-                class="guide"
-                href="https://github.com/newjordan/world-physics/blob/main/integrations/godot/WORLD.md#run-the-full-project-in-godot"
-                >Controls and setup <svg><use href="#external" /></svg
-              ></a>
-            </article>
-          </div>
-          <a class="nature-link" href="nature.html">
+          <div class="eyebrow"><i></i> Local simulation</div>
+          <h2>Make your own world.</h2>
+          <div class="builder">
             <div>
-              <h3>Just need a tree?</h3>
-              <span>Browse 12 plants and rocks <svg aria-hidden="true"><use href="#arrow"/></svg></span>
+              <p class="lead">
+                With Rust 1.95 or newer, run these commands in a Bash terminal. Pick a seed to change the
+                planet. The first build can take a few minutes.
+              </p>
+              <div class="requires-js">
+                <label for="seed">World seed</label>
+                <div class="seed-row">
+                  <input
+                    id="seed"
+                    type="number"
+                    min="0"
+                    max="4294967295"
+                    step="1"
+                    value="22"
+                    required
+                  /><button id="random">New seed</button>
+                </div>
+                <label class="check"
+                  ><input type="checkbox" id="globe-option" checked /> Include globe, core and crust
+                  chemistry</label
+                >
+                <label class="check"
+                  ><input type="checkbox" id="chem-option" /> Run the separate chemical survey</label
+                >
+              </div>
+              <p>
+                <a class="sub" href="https://github.com/newjordan/world-physics/blob/main/docs/AGENT.md"
+                  >Read the agent guide <svg><use href="#external" /></svg
+                ></a>
+              </p>
             </div>
-            <div class="lineup" aria-hidden="true">
-              <img loading="lazy" width="768" height="768" alt="" src="previews/prop-granite.webp"/>
-              <img loading="lazy" width="768" height="768" alt="" src="previews/prop-fir.webp"/>
-              <img loading="lazy" width="768" height="768" alt="" src="previews/prop-maple.webp"/>
-              <img loading="lazy" width="768" height="768" alt="" src="previews/prop-shrub.webp"/>
-              <img loading="lazy" width="768" height="768" alt="" src="previews/prop-palm.webp"/>
+            <div>
+              <div class="command">
+                <div>
+                  <span>Bash</span><button class="requires-js" data-copy="commands">Copy commands</button>
+                </div>
+                <pre id="commands">
+git clone https://github.com/newjordan/world-physics.git
+cd world-physics
+cargo build --release --locked
+target/release/world-physics agent world-22 &lt;&lt;'JSON'
+{"op":"create","seed":22}
+{"op":"planet","face":32}
+{"op":"biomes"}
+JSON</pre
+                >
+              </div>
+              <p id="next" role="status">Open world-22/atlas.html. Use a new directory for each run.</p>
             </div>
-          </a>
-          <p class="license">
-            Free for personal and commercial projects. Include the
-            <a href="LICENSE.txt">MIT license and both copyright notices</a> when sharing the assets.
-          </p>
+          </div>
         </div>
       </section>
-      <section id="science" class="paper">
+      <section id="systems" class="paper">
         <div class="wrap more">
           <div>
-            <div class="eyebrow"><i></i> Behind the landscapes</div>
-            <h2>Follow a river.<br />Dig into the rock.</h2>
+            <div class="eyebrow"><i></i> Inside the simulation</div>
+            <h2>Follow a river.<br />Read a rock core.</h2>
             <p>
-              World Physics simulates how plates, rain and ice shape a region. Explore its history in your
-              browser, or build a different world from a seed.
+              Explore two offline atlases in your browser. The first follows the history of a region. The
+              second tracks how elements move between mineral beds.
             </p>
-            <a class="sub" href="https://github.com/newjordan/world-physics#make-your-own-world"
-              >Generate a world <svg><use href="#external" /></svg
+            <a class="sub" href="https://github.com/newjordan/world-physics/blob/main/docs/SIMULATOR.md"
+              >How the models work <svg><use href="#external" /></svg
             ></a>
           </div>
           <div class="stories">
             <a href="world-22.html"
-              ><strong>Explore the atlas</strong
-              ><span>Track a river to the sea or rewind 24 geological epochs.</span
+              ><strong>Regional atlas</strong><span>Trace a watershed or rewind 24 tectonic epochs.</span
               ><svg><use href="#arrow" /></svg
             ></a>
             <a href="chemistry-22-24.html"
-              ><strong>Look underground</strong
-              ><span>Map 14 elements and find copper beneath the surface.</span
+              ><strong>Chemical atlas</strong><span>Inspect 14 elements in 70 sampled columns.</span
               ><svg><use href="#arrow" /></svg
             ></a>
           </div>
           <small
-            >The five landscapes are separate scenes in a 240 × 176 km region. The globe exaggerates relief.
-            The chemistry atlas uses a separate simulation.
-            <a href="https://github.com/newjordan/world-physics/blob/main/docs/SIMULATOR.md"
-              >Read about the science and its limits.</a
-            ></small
+            >World 22 has one detailed region on a coarser globe. The globe exaggerates relief. The chemical
+            survey runs on its own grid, so a core cannot be assigned to a map cell by seed alone.</small
           >
         </div>
       </section>
     </main>
     <footer class="night">
-  <div class="wrap">
-    <a class="brand" href="./"><img src="mark.svg" alt="" width="34" height="34" /> World Physics</a>
-    <a href="https://github.com/newjordan/world-physics">GitHub</a>
-    <a href="https://github.com/newjordan/world-physics/releases/tag/v0.11.0">Release notes</a>
-    <a href="https://github.com/newjordan/world-physics/blob/main/docs/PRESS.md">Media kit</a>
-    <a href="https://github.com/newjordan/world-physics/blob/main/CONTRIBUTING.md">Contribute</a>
-    <details>
-      <summary>Credits</summary>
-      <div>
-        © 2026 angelX contributors and World Physics contributors.
-        <a href="three-LICENSE.txt">Three.js</a> · <a href="dm-sans-LICENSE.txt">DM Sans</a> ·
-        <a href="manrope-LICENSE.txt">Manrope</a>
+      <div class="wrap">
+        <a class="brand" href="./"><img src="mark.svg" alt="" width="34" height="34" /> World Physics</a>
+        <a href="https://github.com/newjordan/world-physics">GitHub</a>
+        <a href="https://github.com/newjordan/world-physics/releases/latest">Releases</a>
+        <a href="https://github.com/newjordan/world-physics/blob/main/CONTRIBUTING.md">Contribute</a>
+        <details>
+          <summary>Credits</summary>
+          <div>
+            © 2026 angelX contributors and World Physics contributors.
+            <a href="three-LICENSE.txt">Three.js</a> · <a href="dm-sans-LICENSE.txt">DM Sans</a> ·
+            <a href="manrope-LICENSE.txt">Manrope</a>
+          </div>
+        </details>
       </div>
-    </details>
-  </div>
-</footer>
-
+    </footer>
   </body>
 </html>

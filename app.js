@@ -6,10 +6,11 @@ function choose(button) {
   }
 }
 
-function interactive(section, globe) {
+function orbit(section) {
   const image = section.querySelector("img");
   const canvas = section.querySelector("canvas");
   const hint = section.querySelector(".hint");
+  const pin = section.querySelector(".pin");
   const reset = section.querySelector(".reset");
   const toggle = section.querySelector(".toggle");
   const model = section.querySelector(".model");
@@ -21,6 +22,7 @@ function interactive(section, globe) {
   function fallback() {
     failed = true;
     section.classList.remove("live");
+    pin.hidden = true;
     reset.hidden = true;
     canvas.removeAttribute("tabindex");
     canvas.setAttribute("aria-hidden", "true");
@@ -31,14 +33,10 @@ function interactive(section, globe) {
     view?.resize(model.clientWidth * dpr, model.clientHeight * dpr);
   }
   async function update() {
-    const mode = toggle && enabled(toggle).dataset.mode;
-    const key = globe ? mode : toggle ? section.dataset.scene + "-" + mode : "prop-" + section.dataset.item;
-    if (globe) {
-      image.alt =
-        mode === "planet" ? "World 22 seen from orbit" : "A cutaway of World 22 with its glowing core";
-    } else {
-      image.alt = byId("name").textContent + (mode ? " with " + mode + " terrain" : " in 3D");
-    }
+    const key = enabled(toggle).dataset.mode;
+    image.alt = key === "planet" ? "World 22 seen from orbit" : "A cutaway of World 22 with its inner core";
+    section.classList.remove("located");
+    pin.hidden = true;
     if (key !== latest) image.src = "previews/" + key + ".webp";
     latest = key;
     if (!active || failed) return;
@@ -50,12 +48,13 @@ function interactive(section, globe) {
       if (!view) {
         const { viewer } = await import("./renderer.js" + new URL(import.meta.url).search);
         if (key !== latest) return;
-        view ??= viewer(canvas, globe);
+        view ??= viewer(canvas);
         size();
       }
       await view.show(key);
       if (latest !== key || failed) return;
       section.classList.add("live");
+      pin.hidden = key !== "planet";
       reset.disabled = false;
       canvas.tabIndex = 0;
       canvas.setAttribute(
@@ -83,14 +82,28 @@ function interactive(section, globe) {
   observer.observe(section);
   new ResizeObserver(size).observe(model);
   canvas.addEventListener("webglcontextlost", fallback);
-  for (const button of toggle?.children ?? [])
+  for (const button of toggle.children)
     button.onclick = () => {
       if (button === enabled(toggle)) return;
       choose(button);
-      if (!globe) remember();
+
       update();
     };
-  reset.onclick = () => view?.reset();
+  pin.onclick = () => {
+    view.locate(section.dataset.centre.split(",").map(Number));
+    section.classList.add("located");
+    hint.textContent = "Region at centre";
+  };
+  function unpin() {
+    if (!section.classList.contains("located")) return;
+    section.classList.remove("located");
+    hint.innerHTML = '<svg aria-hidden="true"><use href="#turn"/></svg> Drag to turn';
+  }
+  reset.onclick = () => {
+    unpin();
+    view?.reset();
+  };
+
   canvas.onpointerdown = (e) => {
     if (!e.isPrimary || e.button !== 0) return;
     canvas.setPointerCapture(e.pointerId);
@@ -101,11 +114,13 @@ function interactive(section, globe) {
   };
   canvas.onpointermove = (e) => {
     if (!pointer || pointer.pointerId !== e.pointerId) return;
+    unpin();
     const factor = 4 / canvas.clientWidth;
     view.rotate((e.clientX - pointer.clientX) * factor, (e.clientY - pointer.clientY) * factor);
     pointer = e;
   };
   canvas.onkeydown = (e) => {
+    unpin();
     if (e.key === "Home") view.reset();
     else {
       const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
@@ -114,181 +129,8 @@ function interactive(section, globe) {
     }
     e.preventDefault();
   };
-  return update;
 }
-
-const tile = byId("tile");
-const choices = document.querySelector(".places");
-const toggle = tile?.querySelector(".toggle");
-const dialog = byId("specimen");
-const copy = byId("copy");
-const address = byId("address");
-let confirmation;
-
-function shareLink() {
-  if (dialog) return new URL("nature.html#" + byId("object").dataset.item, location.href).href;
-  const path = tile.dataset.scene.replaceAll("_", "-") + ".html";
-  const url = new URL(path, location.href);
-  if (enabled(toggle).dataset.mode === "stepped") url.hash = "voxels";
-  return url.href;
-}
-
-function clearCopy() {
-  clearTimeout(confirmation);
-  address.hidden = true;
-  copy.querySelector("span").textContent = "Copy link";
-}
-copy.hidden = false;
-copy.onclick = async () => {
-  clearCopy();
-  const link = shareLink();
-  try {
-    await navigator.clipboard.writeText(link);
-    if (link !== shareLink()) return;
-    copy.querySelector("span").textContent = "Copied!";
-    confirmation = setTimeout(clearCopy, 2600);
-  } catch {
-    if (link !== shareLink()) return;
-    address.hidden = false;
-    address.value = link;
-    address.focus();
-    address.select();
-  }
-};
-
-// Old #amber_wood bookmarks still open in the gallery. Links copied by
-// visitors go to a standalone page and retain the selected terrain style.
-function remember() {
-  clearCopy();
-  const voxels = enabled(toggle).dataset.mode === "stepped";
-  const hash = choices ? tile.dataset.scene + (voxels ? "-voxels" : "") : voxels ? "voxels" : "";
-  if (choices) byId("scene-link").href = shareLink();
-  history.replaceState(null, "", location.pathname + location.search + (hash ? "#" + hash : ""));
-}
-function setMode(stepped) {
-  choose(toggle.querySelector(stepped ? "[data-mode=stepped]" : "[data-mode=smooth]"));
-}
-
-// Reuse one canvas for the whole collection. No 3D downloads until a
-// visitor opens a model. A shared fragment points to the static card too.
-function collection() {
-  const cards = Array.from(document.querySelectorAll(".specimens li"));
-  const filters = document.querySelector(".filters");
-  function filter(button) {
-    choose(button);
-    const group = button.dataset.group;
-    for (const card of cards) card.hidden = group !== "all" && card.dataset.group !== group;
-  }
-  filters.hidden = false;
-  for (const button of filters.children) button.onclick = () => filter(button);
-  if (!dialog.showModal) return;
-
-  const object = byId("object");
-  const show = interactive(object, false);
-  function preview(card) {
-    clearCopy();
-    if (card.hidden) filter(filters.firstElementChild);
-    const name = card.querySelector("h2").textContent;
-    byId("name").textContent = name;
-    byId("measure").textContent =
-      card.querySelector("p").textContent +
-      " · " +
-      card.dataset.blocks +
-      " voxels · " +
-      card.dataset.step +
-      " m per block";
-    byId("bytes").textContent = card.dataset.size;
-    byId("sample").href = card.querySelector("a").href;
-    byId("sample").setAttribute("aria-label", "Download ZIP for " + name);
-    object.dataset.item = card.id;
-    if (!dialog.open) dialog.showModal();
-    show();
-  }
-  for (const card of cards) {
-    const button = card.querySelector("button");
-    button.hidden = false;
-    button.onclick = () => {
-      history.pushState({ preview: card.id }, "", "#" + card.id);
-      preview(card);
-    };
-  }
-  function followLink() {
-    const card = cards.find((c) => "#" + c.id === location.hash);
-    if (card) preview(card);
-    else dialog.close();
-  }
-  dialog.querySelector(".dismiss").onclick = () => dialog.close();
-  dialog.addEventListener("close", () => {
-    if (dialog.open || location.hash !== "#" + object.dataset.item) return;
-    if (history.state?.preview === object.dataset.item) history.back();
-    else history.replaceState(null, "", location.pathname + location.search);
-  });
-  dialog.addEventListener("click", (event) => {
-    if (event.target !== dialog) return;
-    const rect = dialog.getBoundingClientRect();
-    if (
-      event.clientX < rect.left ||
-      event.clientX > rect.right ||
-      event.clientY < rect.top ||
-      event.clientY > rect.bottom
-    )
-      dialog.close();
-  });
-  addEventListener("hashchange", followLink);
-  followLink();
-}
-
-if (dialog) collection();
-else if (choices) {
-  const catalog = JSON.parse(byId("catalog").textContent);
-  function select(button) {
-    const place = catalog.find((p) => p.id === button.dataset.place);
-    choose(button);
-    tile.dataset.scene = place.id;
-    byId("number").textContent = "World 22   /   " + place.number;
-    byId("name").textContent = place.title;
-    byId("scene-link").href = shareLink();
-    byId("story").textContent = place.story;
-    byId("span").textContent = place.width;
-    byId("block").textContent = place.block;
-    byId("props").textContent = place.count;
-    byId("sample").href = place.id + ".zip";
-    byId("sample").setAttribute("aria-label", "Download ZIP for " + place.title);
-    byId("bytes").textContent = place.size;
-    showPlace();
-  }
-  for (const button of choices.children)
-    button.onclick = () => {
-      if (enabled(choices) === button) return;
-      select(button);
-      remember();
-    };
-  function openSharedSite() {
-    const id = location.hash.slice(1).replace(/-voxels$/, "");
-    const button = Array.from(choices.children).find((b) => b.dataset.place === id);
-    if (button) {
-      clearCopy();
-      setMode(location.hash.endsWith("-voxels"));
-      select(button);
-      byId("landscapes").scrollIntoView();
-    }
-  }
-  interactive(byId("globe"), true);
-  const showPlace = interactive(tile, false);
-  openSharedSite();
-  addEventListener("hashchange", openSharedSite);
-} else {
-  const showPlace = interactive(tile, false);
-  function openSharedStyle() {
-    if (location.hash && location.hash !== "#voxels") return;
-    clearCopy();
-    setMode(location.hash === "#voxels");
-    // Sync the poster even if the browser cannot start the 3D viewer.
-    showPlace();
-  }
-  openSharedStyle();
-  addEventListener("hashchange", openSharedStyle);
-}
+orbit(byId("globe"));
 
 // Stable star positions keep the background still when the viewport changes.
 const sky = document.querySelector(".stars");
@@ -308,3 +150,245 @@ if (sky)
       ctx.fill();
     }
   }).observe(sky.parentElement);
+
+for (const button of document.querySelectorAll("[data-copy]")) {
+  const source = byId(button.dataset.copy);
+  const label = button.textContent;
+  let timer;
+  button.onclick = async () => {
+    clearTimeout(timer);
+    try {
+      await navigator.clipboard.writeText(source.textContent);
+      button.textContent = "Copied";
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(source);
+      const selection = getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      button.textContent = "Selected · copy manually";
+    }
+    timer = setTimeout(() => (button.textContent = label), 2600);
+  };
+}
+
+function commands() {
+  const seed = byId("seed");
+  const output = byId("commands");
+  const copy = document.querySelector('[data-copy="commands"]');
+  copy.disabled = !seed.validity.valid;
+  if (copy.disabled) {
+    output.textContent = "Choose a whole number from 0 to 4294967295.";
+    byId("next").textContent = "";
+    return;
+  }
+  const n = seed.valueAsNumber;
+  const lines = [{ op: "create", seed: n }];
+  if (byId("globe-option").checked) lines.push({ op: "planet", face: 32 });
+  if (byId("chem-option").checked) lines.push({ op: "chemistry", spacing_km: 24 });
+  lines.push({ op: "biomes" });
+  output.textContent = [
+    "git clone https://github.com/newjordan/world-physics.git",
+    "cd world-physics",
+    "cargo build --release --locked",
+    "target/release/world-physics agent world-" + n + " <<'JSON'",
+    ...lines.map((line) => JSON.stringify(line)),
+    "JSON",
+  ].join("\n");
+  byId("next").textContent =
+    "Open world-" +
+    n +
+    "/atlas.html. Use a new directory for each run." +
+    (byId("chem-option").checked ? " The chemical survey can take several minutes." : "");
+}
+byId("build").addEventListener("input", commands);
+byId("random").onclick = () => {
+  byId("seed").value = Math.floor(Math.random() * 4294967296);
+  commands();
+};
+commands();
+
+const map = byId("region-map");
+const picker = byId("biome");
+const context = map.getContext("2d");
+const colors = [
+  "225678",
+  "3287a6",
+  "42ac9d",
+  "4799a9",
+  "d6b381",
+  "e3f4f8",
+  "998978",
+  "648051",
+  "79a450",
+  "a8a672",
+  "386e5b",
+  "a5bc61",
+  "e5b66a",
+  "a3975a",
+  "6f9c50",
+  "357447",
+  "1e6650",
+  "c9a640",
+  "898d35",
+  "176853",
+];
+let world, demo, selected;
+function select(x, y) {
+  const { width, height, cells, cover, rocks, seed } = world;
+  x = Math.max(0, Math.min(x, width - 1));
+  y = Math.max(0, Math.min(y, height - 1));
+  selected = [x, y];
+  const [elevation, temp, rain, flow, k, r] = cells[y * width + x];
+  picker.value = k;
+  const cursor = byId("cursor");
+  cursor.hidden = false;
+  cursor.style.left = ((x + 0.5) * 100) / width + "%";
+  cursor.style.top = ((y + 0.5) * 100) / height + "%";
+  const rows = [
+    ["Cell · east, south", x + ", " + y],
+    ["Elevation", elevation.toLocaleString("en-US") + " m"],
+    ["Mean temperature", temp / 10 + " °C"],
+    ["Annual rain", rain.toLocaleString("en-US") + " mm"],
+    ["Outflow", (flow / 31557.6).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " m³/s"],
+    ["Surface rock", rocks[r]],
+  ];
+  byId("readings").replaceChildren(
+    ...rows.map(([name, value]) => {
+      const pair = document.createElement("div");
+      const label = document.createElement("dt"),
+        reading = document.createElement("dd");
+      label.textContent = name;
+      reading.textContent = value;
+      pair.append(label, reading);
+      return pair;
+    }),
+  );
+  map.setAttribute(
+    "aria-label",
+    cover[k] + " at " + x + ", " + y + ". Arrow keys move a kilometre. Shift moves ten.",
+  );
+  byId("request").textContent = JSON.stringify({
+    op: "slice",
+    biome: cover[k],
+    near: selected,
+    out: "cell-" + x + "-" + y,
+  });
+  byId("session").textContent = "target/release/world-physics agent world-" + seed;
+  byId("atlas").href = "world-22.html#cell=" + x + "," + y;
+}
+
+function load(data) {
+  const { width, height, cells, cover, seed, seal, rocks } = data;
+  const seen = new Set();
+  const image = context.createImageData(width, height);
+  for (let i = 0; i < cells.length; i++) {
+    const [z, t, rain, flow, k, r] = cells[i];
+    if (
+      ![z, t, rain, flow, k, r].every(Number.isInteger) ||
+      !colors[k] ||
+      typeof cover[k] !== "string" ||
+      typeof rocks[r] !== "string"
+    )
+      throw Error("Invalid cell");
+    seen.add(k);
+    const x = i % width;
+    const shade = Math.max(
+      0.65,
+      Math.min(1.35, 1 + ((x === width - 1 ? z : cells[i + 1][0]) - (x === 0 ? z : cells[i - 1][0])) / 920),
+    );
+    for (let c = 0; c < 3; c++)
+      image.data[i * 4 + c] = parseInt(colors[k].slice(c * 2, c * 2 + 2), 16) * shade;
+    image.data[i * 4 + 3] = 255;
+  }
+  context.putImageData(image, 0, 0);
+  world = data;
+  byId("map-title").textContent = "World " + seed;
+  picker.replaceChildren(
+    ...Array.from(seen)
+      .sort((a, b) => cover[a].localeCompare(cover[b]))
+      .map((k) => new Option(cover[k], k)),
+  );
+  picker.disabled = false;
+  byId("atlas").hidden = seal !== demo.seal || seed !== demo.seed;
+  byId("restore").hidden = data === demo;
+  select(120, 88);
+}
+picker.onchange = () => {
+  let best = Infinity,
+    x,
+    y;
+  world.cells.forEach((c, i) => {
+    if (c[4] !== Number(picker.value)) return;
+    const a = i % world.width,
+      b = Math.floor(i / world.width);
+    const distance = (selected[0] - a) ** 2 + (selected[1] - b) ** 2;
+    if (distance < best) {
+      best = distance;
+      x = a;
+      y = b;
+    }
+  });
+  select(x, y);
+};
+map.onclick = (event) => {
+  if (!world) return;
+  const box = map.getBoundingClientRect();
+  select(
+    Math.floor(((event.clientX - box.left) * world.width) / box.width),
+    Math.floor(((event.clientY - box.top) * world.height) / box.height),
+  );
+};
+map.onkeydown = (event) => {
+  const delta = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[event.key];
+  if (!world || !delta) return;
+  const step = event.shiftKey ? 10 : 1;
+  select(selected[0] + delta[0] * step, selected[1] + delta[1] * step);
+  event.preventDefault();
+};
+const status = byId("message");
+const local = byId("local");
+local.disabled = true;
+local.onchange = async () => {
+  const file = local.files[0];
+  if (!file) return;
+  try {
+    if (file.size > 16000000) throw Error();
+    const json = JSON.parse(await file.text());
+    if (
+      json.format !== "world-physics-atlas-1" ||
+      json.width !== 240 ||
+      json.height !== 176 ||
+      json.cell_m !== 1000 ||
+      !Number.isInteger(json.seed) ||
+      json.seed < 0 ||
+      json.seed > 4294967295 ||
+      !Array.isArray(json.cells) ||
+      json.cells.length !== 42240 ||
+      !Array.isArray(json.cover) ||
+      !Array.isArray(json.rocks)
+    )
+      throw Error();
+    load({
+      ...json,
+      cells: json.cells.map(([z, t, rain, , , flow, , k, , , rock]) => [z, t, rain, flow, k, rock[0]]),
+      rocks: json.rocks.map((r) => r.name),
+    });
+    status.textContent = "Showing your local region. The globe above is World 22.";
+  } catch {
+    status.textContent = "Choose a world.json generated by World Physics. Your previous map is still open.";
+  }
+  local.value = "";
+};
+byId("restore").onclick = () => {
+  load(demo);
+  status.textContent = "Your file stays in this browser.";
+};
+try {
+  demo = await (await fetch("region.json")).json();
+  load(demo);
+  local.disabled = false;
+} catch {
+  status.textContent = "The regional data could not load. Try the offline atlas.";
+  picker.replaceChildren(new Option("Map unavailable"));
+}
