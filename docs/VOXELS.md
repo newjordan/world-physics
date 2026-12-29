@@ -1,41 +1,22 @@
-# Voxel landscapes
+# Sampling the voxel world
 
-Open the [offline gallery](https://github.com/newjordan/world-physics/releases/download/v0.6.0/voxel-gallery.html) in a browser or unpack the [eight landscapes as a ZIP](https://github.com/newjordan/world-physics/releases/download/v0.6.0/world-physics-voxels.zip). The gallery is also in the ZIP as `index.html`.
-
-- For a scene, import `terrain.glb`. The mesh has named materials, flat normals and metre units. Hide the Water node to inspect the shoreline. Water is opaque. On a dry tile only Terrain is present.
-- For a voxel editor, open `terrain.vox`. The palette includes rock, land cover and water colours. The file contains one model with its interior filled.
-- For a game or simulation, read `blocks.bin` with `tile.json`. It contains the original material at every position, including rock below the visible surface. The PNG is a transparent isometric preview.
-
-The gallery works from disk. Drag or use the arrow keys with the terrain focused. Use the wheel or + and − to zoom and Home to reset. Try **Hide water** on Emerald Inlet. Under **Materials, raw data and generation** you can see the source materials and copy the command for that tile. The 3D view uses WebGL 2. Gallery downloads use the browser's gzip decompressor. If either feature is unavailable, the ZIP includes the previews and all original files.
-
-For a matching smooth mesh, colour map, water mask and 16-bit heights, use [the fine terrain guide](https://github.com/newjordan/world-physics/blob/v0.7.0/docs/SURFACES.md). From v0.7.0, append `--surface` to keep the regional ground or `--fine` to run the 16 m erosion model.
-
-## Make a tile
-
-Use Rust 1.95 or newer. To reproduce the published samples, use [World Physics v0.6.0](https://github.com/newjordan/world-physics/tree/v0.6.0). From the source checkout, try
+A slice is a window into a saved region. Use the [agent](AGENT.md) to find an actual biome, river or cave. A specific cell is also valid. For example, after generating World 22, request
 
 ```sh
-cargo run --release --locked -- voxels 22 88 32 my-inlet 40
+target/release/world-physics agent world-22 '{"op":"slice","biome":"forest","out":"survey","surface":true}'
 ```
 
-This builds a 5.12 km square at 40 metres per voxel. It produces 483,768 filled voxels and 5,939 rectangular mesh faces. Each sample in the pack is 128 voxels on a side. The names below are labels for the samples.
+Start with `context.json` and `locator.png`. They locate the sample on the parent map. `tile.json` describes the actual voxel grid. Use `blocks.bin` for simulation data, `terrain.vox` for a filled volume and `terrain.glb` for its visible faces. The optional [continuous surface](SURFACES.md) supplies height and water maps.
 
-| Folder | Landscape | Seed | Cell x, y | Metres per voxel |
-|---|---|---:|---|---:|
-| inlet | Emerald Inlet | 22 | 88, 32 | 40 |
-| peaks | Cloud Ridge | 22 | 179, 131 | 40 |
-| coast | Copper Coast | 22 | 119, 117 | 40 |
-| mesa | Mesa Country | 41 | 138, 130 | 25 |
-| lake | Highland Lakes | 22 | 78, 104 | 40 |
-| valley | Ice-cut Valley | 22 | 54, 171 | 20 |
-| cliff | Western Bluffs | 41 | 134, 134 | 40 |
-| basin | Stone Basin | 41 | 181, 134 | 40 |
+## Low-level export
+
+The positional command rebuilds the region from the seed. Use the agent to read a saved world.
 
 ```text
 world-physics voxels SEED X Y NEW_DIRECTORY [METRES [SIDE [BOTTOM_M]]]
 ```
 
-- Pick a cell in the [regional atlas](https://github.com/newjordan/world-physics#world-physics). X ranges from 0 to 239 eastward, Y from 0 to 175 southward. Near the map edge the square shifts inward so every sample remains inside the region. Each export needs its own new directory.
+- Pick a cell in the [regional atlas](https://newjordan.github.io/world-physics/world-22.html). X ranges from 0 to 239 eastward, Y from 0 to 175 southward. Near the map edge the square shifts inward so every sample remains inside the region. Each export needs its own new directory.
 - The voxel edge defaults to 20 metres. Choose an integer from 1 through 100. The side defaults to 128. Choose an even number from 16 through 192. Storage for the raw grid scales with the cube of the side.
 - Automatic placement leaves room under the lowest ground for exposed strata and fits the highest ground or water. Very steep terrain or deep ocean may exceed the cube. Increase the side or explicitly choose the bottom elevation in metres relative to sea level, from −6,000 through 12,000. An explicit bottom cuts the volume at both ends. A completely empty volume is rejected.
 
@@ -47,13 +28,13 @@ cargo run --release --locked -- voxels 22 54 171 deep-rock 5 128 -1500
 
 ## Read a material in Python
 
-Run this from the unpacked ZIP. The initial point is the lowest voxel near the centre of Emerald Inlet.
+Run this from the repository root. The initial point is the lowest voxel near the centre of the slice.
 
 ```python
 import json
 from pathlib import Path
 
-folder = Path("inlet")
+folder = Path("world-22/survey")
 meta = json.loads((folder / "tile.json").read_text())
 blocks = (folder / "blocks.bin").read_bytes()
 materials = {p["id"]: p["name"] for p in meta["palette"]}
@@ -85,10 +66,10 @@ To position multiple GLBs in a scene, subtract a common reference point from eac
 
 ## Simulation and appearance
 
-The [voxel engine](https://github.com/newjordan/world-physics/blob/v0.6.0/src/world/voxel.rs) samples the regional geology at voxel centres. Regional heights are interpolated from a 1 km grid. Finer steps sample the same simulated terrain more densely. Narrow rivers, caves and thin beds can fall between samples. Cave passages include a procedural layout. The regional geology and the [chemical survey](https://github.com/newjordan/world-physics/blob/v0.6.0/docs/CHEMISTRY.md) have separate histories.
+The [voxel engine](../src/world/voxel.rs) samples the regional geology at voxel centres. Regional heights are interpolated from a 1 km grid. Finer steps sample the same simulated terrain more densely. Narrow rivers, caves and thin beds can fall between samples. Cave passages include a procedural layout. The regional geology and the [chemical survey](CHEMISTRY.md) have separate histories.
 
 `blocks.bin` keeps the simulated material, including interiors. The two visual exports share an occupancy grid and display palette. Exposed surfaces can be tinted by nearby land cover with procedural variations near transitions. Water colours vary with depth. These effects leave geometry and raw material IDs intact. In `tile.json`, `blocks` counts raw voxels and `display_blocks` counts coloured voxels. `srgb` gives three colour bytes. GLB materials include `extras.palette_id`. Adjacent faces of the same material are merged. Hidden faces are omitted, except that the solid faces behind water remain when the Water node is hidden.
 
-The exporter follows the [MagicaVoxel VOX layout](https://github.com/ephtracy/voxel-model/blob/master/MagicaVoxel-file-format-vox.txt) and [binary glTF 2.0 layout](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#glb-file-format-specification). All eight examples were checked with Three.js loaders and the Khronos glTF validator. See the [contributor checks](https://github.com/newjordan/world-physics/blob/v0.6.0/CONTRIBUTING.md) to rerun them.
+The exporter follows the [MagicaVoxel VOX layout](https://github.com/ephtracy/voxel-model/blob/master/MagicaVoxel-file-format-vox.txt) and [binary glTF 2.0 layout](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#glb-file-format-specification). The [contributor checks](../CONTRIBUTING.md) exercise both formats.
 
-The sample pack includes the project’s MIT license and copyright notices in `LICENSE`. Keep the notices with redistributed copies. See the [source and simulation notes](https://github.com/newjordan/world-physics/blob/v0.6.0/docs/SIMULATOR.md) for the underlying model.
+Keep the MIT license and copyright notices with redistributed copies. Read the [simulation notes](SIMULATOR.md) for the underlying model.

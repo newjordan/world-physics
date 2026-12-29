@@ -3653,6 +3653,6 @@ pub(super) fn draw(g: &Geology, out: &str) -> Result<(), String> {
     let _ = EPOCHS;
 
     png(out, sheet.w as u32, sheet.h as u32, &sheet.px)?;
-    println!("wrote {out} ({}x{})", sheet.w, sheet.h);
+    eprintln!("wrote {out} ({}x{})", sheet.w, sheet.h);
     Ok(())
 }

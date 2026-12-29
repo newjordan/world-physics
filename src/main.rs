@@ -10,8 +10,8 @@ const HELP: &str = "World Physics · generate and explore a world
       Export VOX, GLB and raw blocks. Add --surface for heightmaps and a smooth mesh,
       or --fine for these files with 16 m erosion modelling (can take minutes).
   world-physics planet SEED NEW_DIRECTORY [FACE]   Export the globe, cutaway, voxels and crust
-  world-physics props SEED NEW_DIRECTORY   Grow a library of editable voxel plants and stones
-  world-physics habitat TILE NEW_DIRECTORY [PROP_SEED]   Place scenery on an exported tile
+  world-physics agent DIRECTORY [JSON]    Create or open a world, inspect cells and slice by biome
+      Omit JSON for a persistent JSON Lines session. Start with {\"op\":\"help\"}.
   world-physics chemistry SEED KM NEW_DIRECTORY    Chemical atlas and rock cores (4..48 km spacing)
   world-physics cores CORES.json NEW.html  Reopen chemical cores without a simulation
   world-physics site SEED X Y              Geological history at a map cell
@@ -33,8 +33,8 @@ fn run(args: &[String]) -> Result<(), String> {
         println!("{HELP}");
         return Ok(());
     }
-    if matches!(cmd, "props" | "habitat") {
-        return cartography::asset::props::run(args).map_err(|e| e.to_string());
+    if cmd == "agent" {
+        return cartography::asset::agent::run(&args[1..]).map_err(|e| e.to_string());
     }
     if cmd == "planet" {
         return cartography::asset::planet::run(args).map_err(|e| e.to_string());

@@ -1,73 +1,8 @@
-# A field guide to World Physics
+# Explore a simulated world
 
-[Start with World 22](../README.md) · [Explore in your browser](https://newjordan.github.io/world-physics/) · [Get the complete World 22 kit](../integrations/godot/WORLD.md)
+[Open World 22](https://newjordan.github.io/world-physics/) · [Build a world](#make-your-own-world) · [Query it programmatically](AGENT.md)
 
-The earlier collections are still available. Use these examples to explore different planets, generate terrain, follow rivers through a catchment or look for copper underground. Each download link points to the release that introduced or updated that collection.
-
-## Choose a project
-
-- [Three planets with editable interiors](#take-a-planet-from-orbit-to-the-core)
-- [Plants, rocks and six habitats](#plant-a-forest-or-take-a-single-tree)
-- [A terrain starter for Godot](#walk-on-the-terrain-in-godot)
-- [Smooth and voxel landscapes](#take-a-landscape-into-your-project)
-- [Rivers, regional maps and geological history](#explore-the-regional-atlases)
-- [Generating a new world](#make-your-own-world)
-- [Chemistry and mineral layers](#chemistry)
-
-## Take a planet from orbit to the core
-
-**[Download the three planets](https://github.com/newjordan/world-physics/releases/download/v0.10.1/world-physics-planets.zip)** · **[Open the explorer offline](https://github.com/newjordan/world-physics/releases/download/v0.10.1/planet-explorer.html)** · **[Import and generation guide](PLANETS.md)**
-
-Drop `22/planet.glb` into a scene, carve into the filled `22/planet.vox` or start on the coast in `22/landing/surface.glb`. Each world comes with a textured globe, a [cutaway](planet-cutaway.png), editable voxels, 16-bit elevation maps, crust chemistry and a landscape at human scale. The kit includes the MIT license.
-
-[![The offline planet explorer showing World 22, its coastline, crust and source melt](planet-explorer.png)](PLANETS.md)
-
-Open `index.html` from the ZIP to rotate a world and trace a plate boundary. Click **Choose terrain** to [pick a cell](planet-region.png) in its detailed 240 × 176 km region. Use the included landscape or copy the command to generate another one.
-
-```sh
-cargo run --release --locked -- planet 22 target/my-planet 64
-cargo run --release --locked -- voxels 22 169 27 target/my-coast 32 64 --surface
-```
-
-## Plant a forest or take a single tree
-
-**[Download the voxel kit](https://github.com/newjordan/world-physics/releases/download/v0.9.0/world-physics-props.zip)** · **[Offline field guide](https://github.com/newjordan/world-physics/releases/download/v0.9.0/voxel-field-guide.html)** · **[Import and generation guide](PROPS.md)**
-
-Import `scenes/forest/smooth.glb` for a whole forest or take `models/maple.vox` into your voxel editor. The kit has 12 seeded plants and rock formations, each with a GLB mesh, an editable VOX and a transparent PNG. Use the offline guide to rotate them and save individual files. [Preview the guide](voxel-field-guide.png).
-
-[![A Three.js view of the generated firs, maples and oaks on the forest tile](forest.png)](PROPS.md)
-
-Explore six habitats from a tropical shore to a cold hillside. Each comes with smooth and stepped scenes, separate terrain and scenery, and a list of transforms for instancing. The scenery uses the world's climate and exposed ground to place stylised models. Generate your own kit or add a layer to a tile you already have.
-
-```sh
-cargo run --release --locked -- props 22 target/my-kit
-cargo run --release --locked -- voxels 22 133 113 target/my-forest 8 64 --surface
-cargo run --release --locked -- habitat target/my-forest target/my-plants 22
-```
-
-## Walk on the terrain in Godot
-
-**[Download the editable Godot project](https://github.com/newjordan/world-physics/releases/download/v0.8.0/world-physics-godot.zip)** · **[Starter guide](../integrations/godot/README.md)** · **[Run the PCK with Godot](https://github.com/newjordan/world-physics/releases/download/v0.8.0/terrain-explorer.pck)**
-
-Unzip, open `project.godot` in Godot 4.5.1 and press **F5** after import. Fly over four landscapes or walk along the shore. Click anywhere on the terrain and hover over the core to inspect rock and water below that spot. The reusable [WorldTerrain script](../integrations/godot/world_terrain.gd) loads the models, builds ground collision and answers height and material queries.
-
-[![Bluewater Cove running in Godot with a terrain sample and its material column](godot-terrain.png)](../integrations/godot/README.md)
-
-## Take a landscape into your project
-
-**[Four fine terrain samples](https://github.com/newjordan/world-physics/releases/download/v0.7.0/world-physics-fine-terrain.zip)** · **[Offline 3D gallery](https://github.com/newjordan/world-physics/releases/download/v0.7.0/fine-terrain.html)** · **[Import guide](SURFACES.md)**
-
-Open Bluewater Cove, hide the lake and switch between smooth terrain and voxels. Each landscape includes both GLB meshes, editable VOX, 16-bit height maps in PNG and R16, ground colour, a water mask and the underlying grid of rock, water and air. Download the ZIP and open `index.html` to explore offline. The assets include the MIT license.
-
-[Preview the offline gallery](fine-terrain.png)
-
-The generator can model erosion on a 16 m grid. This command recreates Bluewater Cove from World 22. The first run can take minutes. Replace `--fine --cache target/erosion` with `--surface` for a quick version using the regional heights.
-
-```sh
-cargo run --release --locked -- voxels 22 51 171 tile-cove 12 --fine --cache target/erosion
-```
-
-For more places, [download eight regional voxel landscapes](https://github.com/newjordan/world-physics/releases/download/v0.6.0/world-physics-voxels.zip) or [browse the original gallery](https://github.com/newjordan/world-physics/releases/download/v0.6.0/voxel-gallery.html). The [voxel guide](VOXELS.md) covers custom crops, material IDs and working with the raw blocks in Python.
+Pick a cell on the map or choose a biome present in the region. In the offline atlas, **Query this cell with an agent** gives you the exact requests for the selected coordinates. Open the same saved world to run them. To place a slice on a globe, generate the [planet](PLANETS.md) before exporting the slice.
 
 ## Explore the regional atlases
 

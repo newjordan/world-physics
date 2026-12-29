@@ -1,11 +1,13 @@
 //! Export one bounded volume. The raw grid always contains simulator IDs.
 //! Rendering can tint exposed ground without changing the gameplay data.
+pub(crate) mod agent;
+mod context;
 mod mesh;
 pub(crate) mod planet;
 mod preview;
-pub(crate) mod props;
 mod surface;
 mod vox;
+mod water;
 
 use serde_json::json;
 use std::{fs, path::Path, sync::Arc};
@@ -220,7 +222,14 @@ impl Tile {
         }
     }
 
-    fn save(&self, v: &Voxels, center: [i32; 2], dir: &Path, surface: bool) -> Result<()> {
+    fn save(
+        &self,
+        v: &Voxels,
+        center: [i32; 2],
+        dir: &Path,
+        surface: bool,
+        planet: serde_json::Value,
+    ) -> Result<usize> {
         let s = &v.s;
         let mut raw = [0_u32; 256];
         let mut shown = raw;
@@ -255,15 +264,8 @@ impl Tile {
         }
         fs::write(dir.join("tile.json"), serde_json::to_vec_pretty(&meta)?)?;
         fs::write(dir.join("LICENSE"), include_str!("../../../LICENSE"))?;
-        println!(
-            "World {} · {}³ at {} m · {} quads · {}",
-            s.seed,
-            self.n,
-            self.step,
-            quads,
-            dir.display()
-        );
-        Ok(())
+        context::save(v, self, center, dir, planet)?;
+        Ok(quads)
     }
 }
 
@@ -331,7 +333,12 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
         v = v.with_fine(cache);
     }
     let tile = Tile::sample(&v, center, step, n, bottom)?;
-    tile.save(&v, center, dir, surface)
+    let quads = tile.save(&v, center, dir, surface, serde_json::Value::Null)?;
+    println!(
+        "World {seed} · {n}³ at {step} m · {quads} quads · {}",
+        dir.display()
+    );
+    Ok(())
 }
 
 #[cfg(test)]

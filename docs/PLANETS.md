@@ -1,46 +1,19 @@
-# World Physics planet kit
+# Voxel planets
 
-[Download all three planets](https://github.com/newjordan/world-physics/releases/download/v0.10.1/world-physics-planets.zip) · [Download the offline explorer](https://github.com/newjordan/world-physics/releases/download/v0.10.1/planet-explorer.html) · [Get the generator](https://github.com/newjordan/world-physics/tree/v0.10.1)
-
-Import `22/planet.glb` into a scene with a directional light. Rotate the model around its Y axis to watch the light catch the oceans. Swap in `22/cutaway.glb` at the same transform to see the mantle and core. Open `22/planet.vox` in a voxel editor to make your own cut. For a scene at human scale, start with `22/landing/surface.glb` or `22/landing/terrain.vox`.
-
-The ZIP includes the explorer as `index.html`. Open it directly from disk. No server, account or generator is needed. The viewer uses WebGL 2 and browser gzip support. Without 3D acceleration it shows still previews.
-
-| Folder | Radius | Gravity | Water area | Day | Included regional cell (x, y) |
-|---|---:|---:|---:|---:|---|
-| 22 | 7,581 km | 1.282 g | 63.5% | 54 h | 169, 27 · rocky coast |
-| 4 | 4,931 km | 0.600 g | 55.3% | 25 h | 122, 11 · woodland |
-| 6 | 6,441 km | 0.983 g | 56.4% | 50 h | 98, 102 · cliff and beach |
-
-## Explore and save a site
-
-Drag the globe or focus it and use the arrows. Scroll or press + and − to zoom. Home resets the view. Click a place to bring it to the centre. Switch to **Plates** to trace a boundary and compare the rocks on either side. **Save site JSON** records the map pixel, its elevation, the underlying crust column and the selected source melt.
-
-**Save GLB** and **Save VOX** follow the selected shape. The plate colours are a viewer overlay on the surface. **More files** gives you the separate maps, metadata and material grid. The ZIP also contains the complete landing directories.
-
-**Choose terrain** returns to the planet's detailed region. Click its map or use the arrow keys to select a 1 km cell. **Save location** includes a direction vector for placing a marker on the globe. The command below the map generates terrain around your selection. The three landscape download buttons always give you the included sample.
-
-## Make another planet
-
-From a [source checkout](https://github.com/newjordan/world-physics/tree/v0.10.1), build the CLI with Rust. Use new output directories for each command.
+Generate the globe from a saved region, then ask the [agent](AGENT.md) for a slice. This keeps both coordinate systems in the slice manifest.
 
 ```sh
 cargo build --release --locked
-target/release/world-physics planet 22 target/my-planet 64
-target/release/world-physics voxels 22 169 27 target/my-coast 32 64 --surface
+target/release/world-physics agent world-22 <<'JSON'
+{"op":"create","seed":22}
+{"op":"planet","face":32}
+{"op":"slice","biome":"forest","out":"survey","surface":true}
+JSON
 ```
 
-`planet SEED NEW_DIRECTORY [FACE]` writes one planet, its maps and region. The second command exports a separate landscape. If the explorer shows a command starting with `world-physics`, substitute the path to your binary. The [terrain guide](https://github.com/newjordan/world-physics/blob/v0.10.1/docs/SURFACES.md) explains how to add the slower erosion pass with `--fine`.
+The globe lives in `world-22/planet/`. For just the planet, `target/release/world-physics planet 22 globe-22 32` also saves `globe-22/world.bin`. Use that directory with the agent to query the region. Each cube face has 16 to 96 cells along an edge. This resolution affects the simulation itself, including water coverage and where the detailed region sits.
 
-To build a ZIP and an offline explorer with one landing per planet, use Python 3.10 or newer. The packager uses only the standard library.
-
-```sh
-python3 tools/planet_pack.py target/my-planets --seeds 22 4 6 --face 64
-```
-
-This writes `target/my-planets/index.html` and `target/my-planets.zip`. Substitute your own unsigned 32-bit seeds. Other seeds start at regional cell (120, 88). Change `SAMPLES` in the packager to choose other landings.
-
-The first simulation can take several minutes per world. The generator caches the globe in `target/planet-cache/planet-bake`. Set `GLOBE_CACHE_DIR` to relocate it or `GLOBE_CACHE=0` to disable it. Record the generator version, seed **and face size** to reproduce the world. The CLI defaults to 32, the packager to 64. The accepted range is 16 through 96. Each cube face has FACE × FACE simulation cells. Changing this resolution can change tectonic history and the location of the detailed region. The output raster dimensions stay fixed.
+The first simulation can take several minutes per world. The generator caches the globe in `target/planet-cache/planet-bake`. Set `GLOBE_CACHE_DIR` to relocate it or `GLOBE_CACHE=0` to disable it. Record the generator version, seed **and face size** to reproduce the world. Both the CLI and the agent default to 32 cells per face edge. The output raster dimensions stay fixed.
 
 ## Work at orbital scale
 
@@ -64,14 +37,14 @@ The 1024 × 512 maps share equirectangular coordinates. The top left is northwes
 
 ### Trace a pixel to its crust
 
-From the unpacked ZIP, use this Python example to find the height and crust type at a pixel. Pick another pixel from a saved site to compare it.
+From the repository root, use this Python example to find the height and crust type at a pixel. Pick another pixel from a saved site to compare it.
 
 ```python
 import json
 import struct
 from pathlib import Path
 
-folder = Path("22")
+folder = Path("world-22/planet")
 maps = json.loads((folder / "planet.json").read_bytes())["maps"]
 crust = json.loads((folder / "crust.json").read_bytes())
 x, y = 256, 256
@@ -90,7 +63,7 @@ if column["kind"] == "ocean":
 
 At face size 64 each globe has 24,576 crust cells. Their centres and areas in steradians describe the coarser plate grid. A cell's `ground_m` can differ from the interpolated map height. Continental crust can lie under water. The `margin` field uses the cell’s final height. Land starts at 0 m and shelf extends down to −140 m. A deeper cell adjoining land or shelf is slope. The rest is deep floor. Use `water.png` for the finer shoreline. `beta` measures stretching. The crust thickness excluding sediment is `crust_m + floor_m`. Arc shares refer to the corresponding crust or sediment component.
 
-The 24 melt records describe sources in weight percent. Oceanic floors use the ridge melt at `floor_epoch`, with water reported alongside the dry analysis. For the arc contribution to continental crust the model uses the latest arc melt. A zero `crust_arc_share` means that melt is shown only for comparison. A local rock can contain several sources. See the [chemical atlas](https://github.com/newjordan/world-physics/blob/v0.10.1/docs/CHEMISTRY.md) for sampled regional columns.
+The 24 melt records describe sources in weight percent. Oceanic floors use the ridge melt at `floor_epoch`, with water reported alongside the dry analysis. For the arc contribution to continental crust the model uses the latest arc melt. A zero `crust_arc_share` means that melt is shown only for comparison. A local rock can contain several sources. See the [chemical atlas](CHEMISTRY.md) for sampled regional columns.
 
 ## Edit the interior
 
@@ -98,13 +71,13 @@ The 24 melt records describe sources in weight percent. Oceanic floors use the r
 
 For physical queries, read `materials.bin` from the uncut planet. Each unsigned byte is a material ID sampled at the block centre, including 0 for air. Look up names, counts and display colours in `planet.json` under `voxels.materials`. At byte offset `x + 112 × (y + 112 × z)`, the three grid directions are GLB +X, +Z, +Y. The corresponding VOX coordinate is `(x, 111 − y, z)`. A thin layer can fall between sample centres, so use the crust columns for thicknesses.
 
-## Place a landing
+## Locate a slice on the planet
 
-Each `landing/` spans 2,048 m. `surface.glb` and `terrain.glb` share a local origin with axes east, up and south. One unit is one metre. Keep vertex colours on. The 129 × 129 height field samples every 16 m and the filled 64³ grid uses 32 m blocks. Read `tile.json` for actual bounds, height decoding and materials. The included landscapes use the regional surface sampler. See the [voxel guide](https://github.com/newjordan/world-physics/blob/v0.10.1/docs/VOXELS.md) for placement and clipping.
+Read `world-22/survey/context.json`. Its anchor identifies the requested cell. The actual bounds of the exported cube can shift near the map edge. The local GLB uses metres east, up and south from the centre of the floor. See the [voxel guide](VOXELS.md) for axes and materials.
 
-`region.png` shows the 240 × 176 km map. In `region.json`, read `cells[y × width + x]` using `fields`, starting in the northwest. Look up cover and surface rock in `covers` and `rocks`. Rain is annual in millimetres and temperature is in tenths of a degree Celsius. The region and landing share the same settings seal as the seed's [regional atlas](https://github.com/newjordan/world-physics/tree/v0.10.1).
+`region.png` shows the 240 × 176 km region. In `region.json`, read `cells[y × width + x]` using `fields`, starting in the northwest. The region and the slice must have matching settings seals.
 
-Use the saved location's `glb_direction` to position a marker. To compute the direction yourself, take C, E and N from `planet.json` under `realm.glb_centre`, `glb_east` and `glb_north`. For the centre of a regional cell, use the following azimuthal equidistant projection.
+Use `planet.glb_direction` in the slice context to position a marker. To compute the direction yourself, take C, E and N from `planet.json` under `realm.glb_centre`, `glb_east` and `glb_north`. For the centre of a regional cell, use the following azimuthal equidistant projection.
 
 ```text
 east  = (x + 0.5) × 1000 − width_m / 2
@@ -114,6 +87,6 @@ angle = d / radius_m
 direction = C × cos(angle) + (E × east + N × north) × sin(angle) / d
 ```
 
-At zero distance use C directly. Only this rectangle has the detailed regional simulation. The globe and region have separate formation and climate models, so even their planetary statistics can differ. The generator blends heights over a 30 km strip outside the rectangle. The landing works best as a separate scene. For model assumptions and scientific limitations see the [simulator notes](https://github.com/newjordan/world-physics/blob/v0.10.1/docs/SIMULATOR.md).
+At zero distance use C directly. Only this rectangle has the detailed regional simulation. The globe and region have separate formation and climate models, so even their planetary statistics can differ. The generator blends heights over a 30 km strip outside the rectangle. For model assumptions and scientific limitations see the [simulator notes](SIMULATOR.md).
 
-The kit uses the MIT license. Keep the included copyright and permission notices when sharing assets or substantial portions of the software.
+The simulator uses the MIT license. Keep the included copyright and permission notices when sharing assets or substantial portions of the software.

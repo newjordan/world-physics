@@ -1,20 +1,21 @@
-# World Physics for Godot
+# Load your world in Godot
 
-[Editable project with four landscapes](https://github.com/newjordan/world-physics/releases/download/v0.8.0/world-physics-godot.zip) · [Ready-to-run PCK](https://github.com/newjordan/world-physics/releases/download/v0.8.0/terrain-explorer.pck) · [Terrain data guide](https://github.com/newjordan/world-physics/blob/v0.8.0/docs/SURFACES.md)
-
-Unzip the project into an empty directory. Open `project.godot` in Godot 4.5.1, wait for the GLBs to import and press **F5**. The project includes four generated landscapes, the terrain loader, ground collision, two optional shaders and a small explorer. Everything runs locally. The source checkout contains the project without the large samples.
-
-For a quick look with Godot 4.5.1 on your path, run the PCK directly.
+From the repository root, generate a region and request a slice. This example uses Bash and Godot 4.5.1.
 
 ```sh
-godot --main-pack terrain-explorer.pck
+cargo build --locked --release
+target/release/world-physics agent world-22 <<'JSON'
+{"op":"create","seed":22}
+{"op":"slice","biome":"forest","out":"survey","surface":true}
+JSON
+python3 tools/godot_pack.py world-22/survey target/my-terrain
 ```
 
-The PCK contains the imported game data and requires the Godot executable. Use the ZIP to edit the project.
+Open `target/my-terrain/project.godot`, wait for import and press **F5**. Supply your own models and materials. The loader reads the ground, water and block data. The original coordinates, biome, world seal and map travel with the slice in `context.json` and `locator.png`.
 
 ## Explore the ground
 
-Start at Bluewater Cove. Click beside the lake to move the marker. The bottom left shows elevation above sea level and the highest solid voxel in that column. Hover over the coloured bar to read individual material layers from the base of the volume to the sky. Turn off **Water** to inspect the submerged slopes. Switch to **Voxels** to compare the continuous lake bed with the block model.
+Click a point on the ground. The HUD shows elevation and the sampled material.
 
 | Control | Action |
 |---|---|
@@ -31,24 +32,6 @@ Start at Bluewater Cove. Click beside the lake to move the marker. The bottom le
 
 The walker looks for a gentle landing spot near the marker. It can hide water when no dry ground is available. Water is visual and has no collision or swimming physics. The player uses demo movement settings. At a 12 m voxel size, many steps are too high to jump. Fly to move between them.
 
-## Use your own landscapes
-
-From the [World Physics source checkout](https://github.com/newjordan/world-physics/tree/v0.8.0), build a quick version of the cove and put it in the starter.
-
-```sh
-cargo run --release --locked -- voxels 22 51 171 integrations/godot/tiles/bluewater_cove 12 --surface
-```
-
-The public cove uses `--fine --cache target/erosion` in place of `--surface`. That invokes the 16 m erosion model and can take minutes. Each crop needs a new directory. To use the ready-made samples with a source checkout, copy any [fine terrain](https://github.com/newjordan/world-physics/releases/tag/v0.7.0) or [regional voxel](https://github.com/newjordan/world-physics/releases/tag/v0.6.0) folders into `tiles/`. Open or rescan the project in the editor to import the files.
-
-Each immediate subfolder of `tiles/` containing `tile.json` appears as a landscape. Keep `blocks.bin`, `terrain.glb` and `LICENSE` together with the manifest. Include `surface.glb` and `height.r16` for smooth terrain. Use original filenames from the ZIP. Use surface crops with solid ground for the walking demo.
-
-The Python packager also accepts one tile directory or a directory containing several tiles. From the repository root, this example creates a new project folder and a ZIP using the standard library.
-
-```sh
-python3 tools/godot_pack.py integrations/godot/tiles target/my-terrain
-```
-
 ## Reuse the loader
 
 Copy `world_terrain.gd` and its UID into your project. Add the tile files under `res://tiles/` and let Godot import the GLBs. Attach the script to a **Node3D** and set **Tile Directory**, or call it from another node.
@@ -59,7 +42,7 @@ extends Node3D
 func _ready() -> void:
     var land := WorldTerrain.new()
     add_child(land)
-    var result := land.load_tile("res://tiles/bluewater_cove")
+    var result := land.load_tile("res://tiles/survey")
     if result != OK:
         push_error(error_string(result))
         return

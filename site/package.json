@@ -1,10 +1,10 @@
 {
-  "name": "world-physics-showcase",
-  "version": "0.11.0",
+  "name": "world-physics-simulator",
+  "version": "0.12.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.mjs && node posters.mjs && node cover.mjs && node cards.mjs && python3 media.py",
+    "build": "node build.mjs && node posters.mjs && node cover.mjs",
     "test": "node test.mjs"
   },
   "dependencies": {

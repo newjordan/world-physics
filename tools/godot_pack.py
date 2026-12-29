@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from voxel_pack import FINE_SAMPLES, ROOT, SAMPLES
+ROOT = Path(__file__).resolve().parents[1]
 
 STARTER = ROOT / "integrations/godot"
 PROJECT = [
@@ -22,20 +22,6 @@ PROJECT = [
     "ground.gdshader",
 ]
 TILE = ["tile.json", "blocks.bin", "terrain.glb", "LICENSE"]
-
-
-def tile_name(folder, info):
-    label = folder.name
-    for slug, name, seed, x, y, step in FINE_SAMPLES + SAMPLES:
-        if (label, info["seed"], info["requested_cell"], info["step_m"]) == (
-            slug,
-            seed,
-            [x, y],
-            step,
-        ):
-            label = name
-            break
-    return re.sub(r"[^\w]+", "_", label).strip("_").lower() or "terrain"
 
 
 def project_files():
@@ -72,7 +58,16 @@ def sources(source):
             if (folder / "height.r16").stat().st_size != 2 * (2 * n + 1) ** 2:
                 raise ValueError(f"Incorrect height field dimensions in {folder}")
             assets.extend(["surface.glb", "height.r16"])
-        slug = tile_name(folder, info)
+        # Preserve the connection to the source world in exported projects.
+        if (folder / "context.json").is_file():
+            context = json.loads((folder / "context.json").read_bytes())
+            if (context["world"]["seal"] != info["seal"]
+                    or context["anchor"]["cell"] != info["requested_cell"]
+                    or context["min_m"] != info["origin_m"]
+                    or context["side"] != n or context["step_m"] != info["step_m"]):
+                raise ValueError(f"Slice context does not match {folder}")
+            assets.extend(["context.json", "locator.png"])
+        slug = re.sub(r"[^\w]+", "_", folder.name).strip("_").lower() or "terrain"
         for name in assets:
             path = folder / name
             if not path.is_file():

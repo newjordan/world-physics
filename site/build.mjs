@@ -1,60 +1,84 @@
-// Assemble a static site from the published kit. No service or CDN is used at runtime.
-import { pages } from "./pages.mjs";
+// Assemble the public demo from the actual CLI, with no bundled scene packs.
 import { build } from "esbuild";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 
 process.chdir(fileURLToPath(new URL(".", import.meta.url)));
-const out = "../target/showcase";
-const cache = "../target/showcase-inputs";
-for (const dir of [out, cache, out + "/models", out + "/previews"]) mkdirSync(dir, { recursive: true });
-function release(tag, name, digest) {
-  const dist = "../dist/" + tag + "/" + name;
-  const path = existsSync(dist) ? dist : cache + "/" + name;
-  if (!existsSync(path)) {
+const out = "../target/simulator-site";
+const binary = "../target/release/world-physics";
+const digest = (path) => createHash("sha256").update(readFileSync(path)).digest("hex");
+const source = "../target/simulator-inputs/" + digest(binary).slice(0, 16);
+for (const path of [out, out + "/models", out + "/previews", source]) mkdirSync(path, { recursive: true });
+const onlyCode = process.argv.includes("--code-only");
+const region = source + "/world-22";
+function request(action) {
+  const result = JSON.parse(
+    execFileSync(resolve(binary), ["agent", resolve(region), JSON.stringify(action)], {
+      cwd: "..",
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "inherit"],
+    }),
+  );
+  if (!result.ok) throw Error(result.error);
+}
+if (!existsSync(region + "/world.bin")) request({ op: "create", seed: 22 });
+if (!existsSync(region + "/planet/planet.json")) request({ op: "planet", face: 32 });
+const planet = JSON.parse(readFileSync(region + "/planet/planet.json"));
+const atlas = JSON.parse(readFileSync(region + "/world.json"));
+if (planet.realm.seal !== atlas.seal || planet.seed !== atlas.seed)
+  throw Error("Mismatched globe and atlas");
+if (!onlyCode) {
+  for (const key of ["planet", "cutaway"]) {
+    const glb = readFileSync(region + "/planet/" + key + ".glb");
+    writeFileSync(out + "/models/" + key + ".bin", gzipSync(glb, { level: 9 }));
+  }
+  for (const [input, output] of [
+    ["atlas.html", "world-22.html"],
+    ["planet/region.png", "region.png"],
+  ]) {
+    copyFileSync(region + "/" + input, out + "/" + output);
+  }
+  // The detailed chemistry grid is an independent, much slower simulation.
+  const name = "chemistry-22-24.html";
+  const dist = "../dist/v0.5.0/" + name;
+  const chemistry = existsSync(dist) ? dist : source + "/" + name;
+  if (!existsSync(chemistry))
     execFileSync("curl", [
-      "--fail",
-      "--location",
+      "-fsSL",
       "--retry",
       "3",
-      "--output",
-      path,
-      "https://github.com/newjordan/world-physics/releases/download/" + tag + "/" + name,
+      "-o",
+      chemistry,
+      "https://github.com/newjordan/world-physics/releases/download/v0.5.0/" + name,
     ]);
-  }
-  if (createHash("sha256").update(readFileSync(path)).digest("hex") !== digest) {
-    throw Error("Unexpected release contents in " + path);
-  }
-  return path;
+  if (digest(chemistry) !== "11bf66e49642aa40f6eee22c01d916ce3809b7525962309bb6befdfc0b36d1dd")
+    throw Error("Unexpected chemical atlas");
+  copyFileSync(chemistry, out + "/" + name);
 }
-
-const zip = release(
-  "v0.11.0",
-  "world-22-models.zip",
-  "faf46875c1d193aa235fb4f81cba5221beefb0f2e3f06940e49a90fe88584599",
+const cells = atlas.cells.map(([z, t, rain, , , flow, , cover, , , rock]) => [
+  z,
+  t,
+  rain,
+  flow,
+  cover,
+  rock[0],
+]);
+writeFileSync(
+  out + "/region.json",
+  JSON.stringify({
+    seed: atlas.seed,
+    seal: atlas.seal,
+    width: atlas.width,
+    height: atlas.height,
+    cover: atlas.cover,
+    rocks: atlas.rocks.map((r) => r.name),
+    cells,
+  }),
 );
-const read = (name) => execFileSync("unzip", ["-p", zip, name], { maxBuffer: 16 * 1024 * 1024 });
-const kit = JSON.parse(read("catalog.json"));
-const { models } = JSON.parse(read(kit.props));
-if (!process.argv.includes("--code-only")) {
-  const model = (key, file) =>
-    writeFileSync(out + "/models/" + key + ".bin", gzipSync(read(file), { level: 9 }));
-  for (const { id } of models) model("prop-" + id, "props/models/" + id + ".glb");
-  model("planet", kit.planet);
-  model("cutaway", kit.cutaway);
-  for (const site of kit.sites) {
-    for (const mode of ["smooth", "stepped"]) model(site.id + "-" + mode, site[mode]);
-  }
-  execFileSync("python3", ["samples.py", zip, out]);
-  for (const [name, digest] of Object.entries({
-    "world-22.html": "e2c85e8289b5c9f685904ed1fca6b68d97587d6a713a0fea8bd7de91c4a0fc52",
-    "chemistry-22-24.html": "11bf66e49642aa40f6eee22c01d916ce3809b7525962309bb6befdfc0b36d1dd",
-  }))
-    copyFileSync(release("v0.5.0", name, digest), out + "/" + name);
-}
 for (const name of ["style.css", "app.js", "mark.svg"]) copyFileSync(name, out + "/" + name);
 for (const family of ["dm-sans", "manrope"]) {
   const base = "node_modules/@fontsource-variable/" + family;
@@ -76,5 +100,22 @@ await build({
 // Avoid pairing a new page with cached gallery code from the previous deployment.
 const version = createHash("sha256");
 for (const name of ["app.js", "renderer.js", "style.css"]) version.update(readFileSync(out + "/" + name));
-pages(out, kit, version.digest("hex").slice(0, 12), models);
+const fields = {
+  version: version.digest("hex").slice(0, 12),
+  icons: readFileSync("icons.svg", "utf8"),
+  water: (planet.maps.water_area_fraction * 100).toFixed(1),
+  radius: Math.round(planet.radius_m / 1000).toLocaleString("en-US"),
+  gravity: planet.gravity_earth.toFixed(2),
+  day: planet.day_hours,
+  seal: atlas.seal,
+  centre: planet.realm.glb_centre.join(","),
+};
+const template = readFileSync("index.html", "utf8");
+writeFileSync(
+  out + "/index.html",
+  template.replace(/{{(\w+)}}/g, (_, key) => {
+    if (!Object.hasOwn(fields, key)) throw Error("Unknown field " + key);
+    return fields[key];
+  }),
+);
 console.log("Built " + out);

@@ -181,17 +181,6 @@ pub(super) fn encode(t: &Tile) -> (Vec<u8>, usize) {
 }
 
 impl Buffer {
-    /// One draw per prop, even with a detailed palette. Faces must be
-    /// merged before colours are baked or the palette boundaries disappear.
-    pub(super) fn prop(
-        &mut self,
-        t: &Tile,
-        pitch: f32,
-        color: impl Fn(u8) -> [u8; 3],
-    ) -> (Value, usize) {
-        self.painted(t, pitch, 0., color)
-    }
-
     pub(super) fn painted(
         &mut self,
         t: &Tile,

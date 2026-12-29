@@ -4,7 +4,7 @@ extends Node3D
 signal site_loaded
 
 ## Override the initial tile when entering from a planet map.
-var start_directory := "res://tiles/bluewater_cove"
+var start_directory := ""
 
 @onready var terrain: WorldTerrain = $Terrain
 @onready var camera: Camera3D = $Camera
@@ -35,7 +35,7 @@ func _ready() -> void:
 			directories.append(path)
 	directories.sort()
 	if directories.is_empty():
-		hud.show_message("Add a generated landscape to the tiles folder and reimport the project.\nThe starter guide includes a one-command example. The release ZIP includes four landscapes.")
+		hud.show_message("Add a generated landscape to the tiles folder and reimport the project.\nUse the slice request in the World Physics agent guide.")
 		return
 	var first := directories.find(start_directory)
 	open_site(maxi(first, 0))

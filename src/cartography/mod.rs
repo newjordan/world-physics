@@ -1,6 +1,6 @@
 //! Exports share the selected geological roll and a single set of locked settings.
-mod atlas;
 pub(super) mod asset;
+mod atlas;
 pub(super) mod chemistry;
 mod history;
 
@@ -37,18 +37,22 @@ fn index<T: PartialEq>(options: &[T], needle: T) -> usize {
 }
 
 fn export(g: &Geology, e: &Ecology, s: &Settings) -> String {
-    let rocks =
-        ROCKS.map(|rock| json!({"name": rock.name(), "color": atlas::rock_ink(rock), "origin": rock.made()}));
+    let rocks = ROCKS.map(
+        |rock| json!({"name": rock.name(), "color": atlas::rock_ink(rock), "origin": rock.made()}),
+    );
     let mut markers = Vec::new();
     for w in wonders(g, e) {
-        markers.push(json!({"type":"landmark","name":w.kind.name(),"x":w.at.0,"y":w.at.1,
-            "relief_m":w.relief, "fall_m":w.fall, "flow_m3_s":w.flow, "erosion_by_ice_m":w.ice}));
+        markers.push(
+            json!({"type":"landmark","name":w.kind.name(),"x":w.at.0,"y":w.at.1,
+            "relief_m":w.relief, "fall_m":w.fall, "flow_m3_s":w.flow, "erosion_by_ice_m":w.ice}),
+        );
     }
     for gem in &s.gems {
         markers.push(json!({"type":"gem","name":gem.what.name(),"x":gem.tile.0,"y":gem.tile.1}));
     }
     for lode in &s.lodes {
-        markers.push(json!({"type":"lode","name":lode.what.name(),"x":lode.tile.0,"y":lode.tile.1}));
+        markers
+            .push(json!({"type":"lode","name":lode.what.name(),"x":lode.tile.0,"y":lode.tile.1}));
     }
     let depths = [0, 50, 200, 500, 1000, 2000];
     let cells = s
@@ -57,7 +61,10 @@ fn export(g: &Geology, e: &Ecology, s: &Settings) -> String {
         .enumerate()
         .map(|(i, c)| {
             let (x, y) = xy(i);
-            let down = s.down(x, y).filter(|&(x, y)| inside(x, y)).map(|(x, y)| at(x, y));
+            let down = s
+                .down(x, y)
+                .filter(|&(x, y)| inside(x, y))
+                .map(|(x, y)| at(x, y));
             json!([
                 c.height,
                 c.warm,
@@ -86,6 +93,17 @@ fn export(g: &Geology, e: &Ecology, s: &Settings) -> String {
 }
 
 pub(super) fn build(seed: u32, out: &Path) -> Result<(), String> {
+    let s = generate(seed, out)?;
+    println!(
+        "Seed {seed} · {} cells · seal {:016x}\nOpen {}",
+        s.cells.len(),
+        s.seal,
+        out.join("atlas.html").display()
+    );
+    Ok(())
+}
+
+fn generate(seed: u32, out: &Path) -> Result<Settings, String> {
     fs::create_dir(out).map_err(|e| format!("{}: {e}", out.display()))?;
     let (g, stages) = history::simulate(seed);
     let e = Ecology::of(&g);
@@ -105,13 +123,7 @@ pub(super) fn build(seed: u32, out: &Path) -> Result<(), String> {
     ] {
         fs::write(out.join(name), bytes).map_err(|e| format!("{name}: {e}"))?;
     }
-    println!(
-        "Seed {seed} · {} cells · seal {:016x}\nOpen {}",
-        s.cells.len(),
-        s.seal,
-        out.join("atlas.html").display()
-    );
-    Ok(())
+    Ok(s)
 }
 
 #[cfg(test)]
@@ -170,21 +182,32 @@ mod tests {
             let (x, y) = xy(i);
             assert_eq!(cell[0], c.height);
             assert_eq!(cell[2], c.rain);
-            assert_eq!(json["cover"][cell[7].as_u64().unwrap() as usize], c.cover.name());
-            let down = loaded.down(x, y).filter(|&(x, y)| inside(x, y)).map(|(x, y)| at(x, y));
+            assert_eq!(
+                json["cover"][cell[7].as_u64().unwrap() as usize],
+                c.cover.name()
+            );
+            let down = loaded
+                .down(x, y)
+                .filter(|&(x, y)| inside(x, y))
+                .map(|(x, y)| at(x, y));
             assert_eq!(cell[6], json!(down));
             for (k, depth) in json["depths_m"].as_array().unwrap().iter().enumerate() {
                 let rock = cell[10][k].as_u64().unwrap() as usize;
                 assert_eq!(
                     json["rocks"][rock]["name"],
-                    loaded.rock_under(x, y, depth.as_i64().unwrap() as i32).name()
+                    loaded
+                        .rock_under(x, y, depth.as_i64().unwrap() as i32)
+                        .name()
                 );
             }
         }
         let markers = json["markers"].as_array().unwrap();
         assert!(!markers.is_empty());
         for m in markers {
-            assert!(inside(m["x"].as_i64().unwrap() as i32, m["y"].as_i64().unwrap() as i32));
+            assert!(inside(
+                m["x"].as_i64().unwrap() as i32,
+                m["y"].as_i64().unwrap() as i32
+            ));
         }
     }
 }

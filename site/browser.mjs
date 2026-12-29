@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-export const root = fileURLToPath(new URL("../target/showcase/", import.meta.url));
+export const root = fileURLToPath(new URL("../target/simulator-site/", import.meta.url));
 
 export async function withBrowser(run, remote) {
   const server = createServer(async (request, response) => {
@@ -20,7 +20,8 @@ export async function withBrowser(run, remote) {
         ".woff2": "font/woff2",
         ".jpg": "image/jpeg",
         ".webp": "image/webp",
-        ".zip": "application/zip",
+        ".json": "application/json",
+        ".png": "image/png",
       };
       response.writeHead(200, { "Content-Type": mime[extname(path)] || "application/octet-stream" });
       response.end(file);

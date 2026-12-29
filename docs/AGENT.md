@@ -1,0 +1,82 @@
+# Control a simulated world
+
+`world-physics agent DIRECTORY` reads one JSON request per line and flushes one JSON response per line. Standard error carries progress. A session holds the saved region in memory. Closing stdin ends the session. The [Python client](../examples/agent.py) uses only the standard library.
+
+Build with `cargo build --release --locked`. The examples use the local executable. Change the directory to open another world.
+
+```sh
+target/release/world-physics agent world-22 '{"op":"help"}'
+```
+
+With a single request on the command line, failure returns a nonzero exit status. In a stream, an invalid request returns an error and the session remains usable. Send an optional `id` to match the reply.
+
+```json
+{"id":"probe","op":"inspect","cell":[-1,0]}
+```
+```json
+{"id":"probe","ok":false,"error":"cell must be [x,y] in 0..239 east, 0..175 south"}
+```
+
+Successful replies carry `ok: true` and a `result` object. Read `result.world.seal` alongside the seed when joining regional data. Generated folders must be new. A failed request does not permit overwriting an existing directory.
+
+## World lifecycle
+
+| Operation | Input | Effect |
+| --- | --- | --- |
+| `help` | None | List examples, units, features and limits. Works before creation. |
+| `create` | `seed` from 0 to 4294967295 | Generate the regional geology, ecology, drainage and history in a new directory. Write `world.bin`, `world.json`, `history.json`, `atlas.html` and `atlas.png`. |
+| `planet` | Optional `face` from 16 to 96, default 32 | Simulate the surrounding globe and interior with this exact region. Save `planet/`, including `planet.json`, `crust.json` and `materials.bin`. Changing face resolution can change the planet. |
+| `biomes` | None | Return the actual biome names and cell counts, map dimensions, seal and number of cave networks. |
+| `chemistry` | Optional `spacing_km` from 4 to 48, default 24 | Run 24 epochs on a separate grid and save `chemistry-N/chemistry.html`, `cores.json`, `realm.json` and `surface.png`. Smaller spacing increases cost. |
+
+A directory made with `build` or `planet` can also be opened by the agent when it contains `world.bin`. The globe is optional. Generate it before slicing to include the anchor's latitude, longitude and GLB direction in the slice. Without a globe, `planet` in the slice context is null. A later `inspect` can resolve an earlier anchor after the globe exists.
+
+## Find and sample a biome
+
+Coordinates are `[x,y]` in kilometres from the northwest corner, east then south, starting at zero. Valid cells are 0–239 by 0–175. Use `biomes` to discover the available names on this seed. Some worlds have no cells of a given type.
+
+```jsonl
+{"op":"biomes"}
+{"op":"find","biome":"forest","feature":"river","near":[120,88],"limit":3}
+{"op":"inspect","cell":[111,89],"depth_m":200}
+{"op":"slice","biome":"forest","feature":"river","near":[120,88],"out":"riverbank","surface":true}
+```
+
+`find` returns a total and up to `limit` matches (1–100, default 5). Use a biome, a feature (`river` or `cave`) or both. The river filter uses the simulator's stream threshold of 30 million m³/year, excluding sea cells. The cave filter looks for a generated network rooted in the cell. Results sort by squared distance from `near` (default `[120,88]`), then row and column. A missing biome or empty intersection returns an error.
+
+`slice` accepts the same search fields except `limit` and uses the first match. Alternatively pass `cell` alone to select exact coordinates. A biome constrains the anchor. A large slice can legitimately cross a boundary. Use the atlas's **Query this cell with an agent** panel to save requests for the current selection.
+
+| Slice parameter | Meaning |
+| --- | --- |
+| `out` | Required new child directory name, 1–64 ASCII letters, digits, hyphens or underscores. `planet` is reserved. |
+| `side` | Even number of voxels per axis from 16 to 192, default 96. |
+| `step_m` | Integer voxel edge from 1 to 100 m. Defaults to 20 m, increasing in 20 m steps if the vertical relief requires it. Cave searches default to 1 m. Explicit sizes stay fixed. |
+| `bottom_m` | Optional integer floor altitude from −6,000 to 12,000 m relative to sea level. An explicit window can truncate the surface. A completely empty volume is rejected. |
+| `surface` | Optional boolean, default false. Add a smooth surface and height maps for the same footprint. |
+
+The volume shifts inward near a map edge. Use `context.json` for the actual lower corner, exclusive upper corner and a one-cell border around the sampled footprint. In `locator.png`, white marks the requested cell and orange outlines the footprint. At very small scales the cross can obscure the outline. The region and raw grid use east, south and up. The GLB uses east, up and south from the centre of the cube floor. See the [format reference](VOXELS.md) for indexing.
+
+## Caves and rock
+
+```jsonl
+{"op":"find","feature":"cave","limit":3}
+{"op":"inspect","cell":[120,88],"depth_m":20}
+{"op":"slice","feature":"cave","near":[120,88],"out":"passage"}
+```
+
+`inspect` reports regional climate, soil and flow, networks rooted in the cell, and void intervals intersecting its centre column. The intervals give floor and ceiling elevations relative to sea level. The column sample measures `depth_m` below interpolated ground (0–10,000 m, default 0). It may be water or air. The regional rock uses the cell's own surface and its prescribed elemental recipe in parts per thousand by mass. The independent [chemical survey](CHEMISTRY.md) cannot be joined to individual voxels by seed.
+
+A cave search without a floor centres its vertical window on the largest centre-column void. Coarse samples can miss narrow passages. For an exact window around the flooded limestone passage in World 22, try `{"op":"slice","cell":[120,88],"step_m":1,"side":64,"bottom_m":37,"out":"wet"}`.
+
+## Water and irrigation
+
+```jsonl
+{"op":"catchment","cell":[111,89]}
+{"op":"irrigate","source":[111,89],"field":[120,88],"mm_year":100}
+```
+
+`catchment` follows the saved drainage links upstream, totals rain over the contributing area and follows flow downstream to the final inland cell. The annual balance is rain = outflow + water returned to air. All volume fields ending in `m3_year` use cubic metres per year. The raw atlas and `inspect` field `outflow_thousand_m3_year` uses thousands.
+
+`irrigate` is a **read-only annual scenario** with one inland source and one 1 km² land cell. Supply a nonnegative integer depth in millimetres. One millimetre over this cell is 1,000 m³. The model caps net consumption by the unmet evaporative demand of the field and the smallest baseline flow along the downstream route. It subtracts the same consumed volume from each downstream reading. Repeated calls are independent.
+
+This calculation assumes conveyance is possible and all applied water is consumed. It does not route canals, simulate pumping or return flows, change crops or update the saved world. The annual estimates do not resolve seasonal supply.

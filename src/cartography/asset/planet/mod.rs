@@ -20,7 +20,7 @@ const WIDTH: usize = 1024;
 const HEIGHT: usize = WIDTH / 2;
 const RELIEF: f64 = 24.;
 // The cube-sphere cell address is an unsigned 16-bit sample in cells.r16.
-const MAX_FACE: usize = 96;
+pub(super) const MAX_FACE: usize = 96;
 const _: () = assert!(6 * MAX_FACE * MAX_FACE <= u16::MAX as usize + 1);
 type Rgb = [u8; 3];
 
@@ -236,7 +236,7 @@ fn crust(p: &Planet) -> Value {
         "rows":rows,"oxide_order":OXES.map(|ox|ox.name()),"melts_wt_pct":melts})
 }
 
-fn export(dir: &Path, p: &Planet) -> Result<()> {
+pub(super) fn export(dir: &Path, p: &Planet) -> Result<()> {
     fs::create_dir(dir)?;
     // Use the same disc as Planet::of_seed. The regional simulation has
     // its own sky and its own settings seal.
@@ -291,6 +291,7 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
     );
     let p = Planet::of_seed(seed, face, Spec::default());
     export(dir, &p)?;
+    fs::write(dir.join("world.bin"), p.realm.s.bytes())?;
     println!(
         "Planet {seed} · radius {:.0} km · {}",
         p.radius_m / 1000.,
